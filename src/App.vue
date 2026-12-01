@@ -115,6 +115,17 @@
             <a-menu-item key="/binhai-dashboard/core-team">制芯班组可视化</a-menu-item>
           </a-sub-menu>
 
+          <a-sub-menu key="screen-config">
+            <template #icon>
+              <DesktopOutlined />
+            </template>
+            <template #title>大屏组态管理</template>
+            <a-menu-item key="/screen-config/icon-manage">节点图标管理</a-menu-item>
+            <a-menu-item key="/screen-config/node-status">节点状态管理</a-menu-item>
+            <a-menu-item key="/screen-config">大屏管理</a-menu-item>
+            <a-menu-item key="/screen-config/device-binding">设备工位配置</a-menu-item>
+          </a-sub-menu>
+
           <a-sub-menu key="screen-data">
             <template #icon>
               <DatabaseOutlined />
@@ -122,8 +133,11 @@
             <template #title>大屏指标数据管理</template>
             <a-menu-item key="/screen-data/repair-cost">吨均设备维修费用</a-menu-item>
             <a-menu-item key="/screen-data/spare-part">备件库存金额</a-menu-item>
-            <a-menu-item key="/screen-data/cost">成本导入</a-menu-item>
+            <a-menu-item key="/screen-data/cost">吨均制造成本</a-menu-item>
             <a-menu-item key="/screen-data/external-scrap-report">外部废品率报表</a-menu-item>
+            <a-menu-item key="/screen-data/casting-plating-rate">铸件刷镀率</a-menu-item>
+            <a-menu-item key="/screen-data/test-fault-rate">试车故障率</a-menu-item>
+            <a-menu-item key="/screen-data/scrap-loss">吨均废品损失</a-menu-item>
           </a-sub-menu>
 
           <a-sub-menu key="andon">
@@ -330,7 +344,8 @@ import {
   SafetyOutlined,
   InboxOutlined,
   FundOutlined,
-  DatabaseOutlined
+  DatabaseOutlined,
+  DesktopOutlined
 } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useTheme } from '@/composables/useTheme'
@@ -359,6 +374,7 @@ const parentKeyMap: Array<[string, string]> = [
   ['/wip', 'wip'],
   ['/dashboard', 'visualization'],
   ['/binhai-dashboard', 'binhai-visualization'],
+  ['/screen-config', 'screen-config'],
   ['/screen-data', 'screen-data'],
   ['/andon', 'andon'],
   ['/molding', 'molding'],

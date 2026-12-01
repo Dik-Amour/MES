@@ -332,13 +332,31 @@ const routes: RouteRecordRaw[] = [
     path: '/screen-data/cost',
     name: 'CostDataImport',
     component: () => import('@/views/screen-data/CostDataImport.vue'),
-    meta: { requiresAuth: true, title: '成本导入' }
+    meta: { requiresAuth: true, title: '吨均制造成本' }
   },
   {
     path: '/screen-data/external-scrap-report',
     name: 'ExternalScrapRateReport',
     component: () => import('@/views/screen-data/ExternalScrapRateReport.vue'),
     meta: { requiresAuth: true, title: '外部废品率报表' }
+  },
+  {
+    path: '/screen-data/casting-plating-rate',
+    name: 'CastingPlatingRateImport',
+    component: () => import('@/views/screen-data/CastingPlatingRateImport.vue'),
+    meta: { requiresAuth: true, title: '铸件刷镀率' }
+  },
+  {
+    path: '/screen-data/test-fault-rate',
+    name: 'TestFaultRateImport',
+    component: () => import('@/views/screen-data/TestFaultRateImport.vue'),
+    meta: { requiresAuth: true, title: '试车故障率' }
+  },
+  {
+    path: '/screen-data/scrap-loss',
+    name: 'ScrapLossImport',
+    component: () => import('@/views/screen-data/ScrapLossImport.vue'),
+    meta: { requiresAuth: true, title: '吨均废品损失' }
   },
   // PDA操作路由
   {
@@ -481,6 +499,31 @@ const routes: RouteRecordRaw[] = [
     name: 'SafetyInspection',
     component: () => import('@/views/site/SafetyInspection.vue'),
     meta: { requiresAuth: true }
+  },
+  // 大屏组态管理路由（虚拟大屏）
+  {
+    path: '/screen-config',
+    name: 'ScreenConfig',
+    component: () => import('../../虚拟大屏管理/ScreenConfig.vue'),
+    meta: { requiresAuth: true, title: '大屏管理' }
+  },
+  {
+    path: '/screen-config/device-binding',
+    name: 'ScreenDeviceBinding',
+    component: () => import('../../虚拟大屏管理/DeviceBinding.vue'),
+    meta: { requiresAuth: true, title: '设备工位配置' }
+  },
+  {
+    path: '/screen-config/icon-manage',
+    name: 'ScreenIconManage',
+    component: () => import('../../虚拟大屏管理/IconManage.vue'),
+    meta: { requiresAuth: true, title: '节点图标管理' }
+  },
+  {
+    path: '/screen-config/node-status',
+    name: 'ScreenNodeStatus',
+    component: () => import('../../虚拟大屏管理/NodeStatusManage.vue'),
+    meta: { requiresAuth: true, title: '节点状态管理' }
   },
   // 工艺管理路由
   {

@@ -21,14 +21,14 @@ function selectTeam(name: TeamName) {
   activeTeam.value = name
 }
 
-/** 指标栏：6 项指标（数值为 mock，各班组内容一致）；计划数/造型数/下芯数/合箱数/待浇注数/浇注数可点击打开明细弹框 */
+/** 指标栏：6 项指标（数值为 mock，各班组内容一致）；均可点击打开明细弹框 */
 const indicators = [
   { label: '计划数', value: '128', unit: '箱', tone: 'output' as const, clickable: true },
-  { label: '造型数', value: '116', unit: '箱', tone: 'inbound' as const, clickable: true },
   { label: '下芯数', value: '86', unit: '颗', tone: 'inbound' as const, clickable: true },
   { label: '合箱数', value: '82', unit: '箱', tone: 'output' as const, clickable: true },
   { label: '待浇注数', value: '14', unit: '箱', tone: 'inbound' as const, clickable: true },
-  { label: '浇注数', value: '108', unit: '箱', tone: 'output' as const, clickable: true }
+  { label: '浇注数', value: '108', unit: '箱', tone: 'output' as const, clickable: true },
+  { label: '转运数', value: '102', unit: '箱', tone: 'inbound' as const, clickable: true }
 ]
 
 /** 计划详情：点击顶部「计划数」打开（各班组共用 mock；计划箱数合计 = 128） */
@@ -59,8 +59,8 @@ const planDetailRows: PlanDetailRow[] = [
   { line: '机体线', productSeries: '机体系列', blankNo: '1002381310R', blankName: '气缸盖毛坯', type: '普通类', planPieces: 112, planBoxes: 13 }
 ]
 
-/** 指标明细弹框：计划数 / 造型数 / 下芯数 / 合箱数 / 待浇注数 / 浇注数共用一个弹框壳，按 key 切换表格 */
-type DetailKey = 'plan' | 'molding' | 'core' | 'close' | 'pending' | 'poured'
+/** 指标明细弹框：计划数 / 下芯数 / 合箱数 / 待浇注数 / 浇注数 / 转运数共用一个弹框壳，按 key 切换表格 */
+type DetailKey = 'plan' | 'core' | 'close' | 'pending' | 'poured' | 'transfer'
 
 const detailOpen = ref(false)
 const detailKey = ref<DetailKey>('plan')
@@ -68,11 +68,11 @@ const detailKey = ref<DetailKey>('plan')
 function openIndicatorDetail(payload: { label: string }) {
   const keyMap: Record<string, DetailKey> = {
     计划数: 'plan',
-    造型数: 'molding',
     下芯数: 'core',
     合箱数: 'close',
     待浇注数: 'pending',
-    浇注数: 'poured'
+    浇注数: 'poured',
+    转运数: 'transfer'
   }
   const key = keyMap[payload.label]
   if (!key) return
@@ -85,58 +85,31 @@ function closeIndicatorDetail() {
 }
 
 const detailTitle = computed(() => {
-  if (detailKey.value === 'molding') return '造型数明细'
   if (detailKey.value === 'core') return '下芯数明细'
   if (detailKey.value === 'close') return '合箱数明细'
   if (detailKey.value === 'pending') return '待浇注数明细'
   if (detailKey.value === 'poured') return '浇注数明细'
+  if (detailKey.value === 'transfer') return '转运数明细'
   return '计划详情'
 })
 
 const detailMeta = computed(() => {
-  if (detailKey.value === 'molding') return '当前指标：造型数 116 箱'
   if (detailKey.value === 'core') return '当前指标：下芯数 86 颗'
   if (detailKey.value === 'close') return '当前指标：合箱数 82 箱'
   if (detailKey.value === 'pending') return '当前指标：待浇注数 14 箱'
   if (detailKey.value === 'poured') return '当前指标：浇注数 108 箱'
+  if (detailKey.value === 'transfer') return '当前指标：转运数 102 箱'
   return '当前指标：计划数 128 箱'
 })
 
 const detailRowCount = computed(() => {
-  if (detailKey.value === 'molding') return moldingDetailRows.length
   if (detailKey.value === 'core') return coreDetailRows.length
   if (detailKey.value === 'close') return closeDetailRows.length
   if (detailKey.value === 'pending') return pendingDetailRows.length
   if (detailKey.value === 'poured') return pouredDetailRows.length
+  if (detailKey.value === 'transfer') return transferDetailRows.length
   return planDetailRows.length
 })
-
-/** 造型数明细（点击「造型数」打开） */
-interface MoldingDetailRow {
-  line: string
-  taskNo: string
-  taskType: string
-  series: string
-  blankNo: string
-  dateNo: string
-  serialNo: string
-  produceTime: string
-}
-
-const moldingDetailRows: MoldingDetailRow[] = [
-  { line: '机体线', taskNo: 'XH20251118001', taskType: '普通类', series: '机体系列', blankNo: '1002380677R', dateNo: '251118', serialNo: '0001', produceTime: '2025-11-18 08:15:22' },
-  { line: '机体线', taskNo: 'XH20251118002', taskType: '参数变更类', series: '机体系列', blankNo: '1000000244R', dateNo: '251118', serialNo: '0002', produceTime: '2025-11-18 08:42:10' },
-  { line: '大机线', taskNo: 'XH20251118003', taskType: '普通类', series: '大机系列', blankNo: '1002381102R', dateNo: '251118', serialNo: '0003', produceTime: '2025-11-18 09:05:47' },
-  { line: '曲轴线', taskNo: 'XH20251118004', taskType: '验证类', series: '曲轴系列', blankNo: '1001560088R', dateNo: '251118', serialNo: '0004', produceTime: '2025-11-18 09:31:26' },
-  { line: '新产品线', taskNo: 'XH20251118005', taskType: '临脱+验证', series: '新产品系列', blankNo: '1004420015R', dateNo: '251118', serialNo: '0005', produceTime: '2025-11-18 10:08:55' },
-  { line: '机体线', taskNo: 'XH20251118006', taskType: '普通类', series: '机体系列', blankNo: '1002380901R', dateNo: '251118', serialNo: '0006', produceTime: '2025-11-18 10:36:19' },
-  { line: '机体线', taskNo: 'XH20251117011', taskType: '挑选类', series: '机体系列', blankNo: '1000000311R', dateNo: '251117', serialNo: '0011', produceTime: '2025-11-17 14:52:03' },
-  { line: '曲轴线', taskNo: 'XH20251117012', taskType: '普通类', series: '曲轴系列', blankNo: '1001560120R', dateNo: '251117', serialNo: '0012', produceTime: '2025-11-17 15:27:44' },
-  { line: '新产品线', taskNo: 'XH20251117013', taskType: '参数变更类', series: '新产品系列', blankNo: '1004420040R', dateNo: '251117', serialNo: '0013', produceTime: '2025-11-17 16:11:38' },
-  { line: '大机线', taskNo: 'XH20251116021', taskType: '验证类', series: '大机系列', blankNo: '1002381205R', dateNo: '251116', serialNo: '0021', produceTime: '2025-11-16 08:47:52' },
-  { line: '机体线', taskNo: 'XH20251116022', taskType: '普通类', series: '机体系列', blankNo: '1000000455R', dateNo: '251116', serialNo: '0022', produceTime: '2025-11-16 09:20:15' },
-  { line: '曲轴线', taskNo: 'XH20251116023', taskType: '临脱+验证', series: '曲轴系列', blankNo: '1001560177R', dateNo: '251116', serialNo: '0023', produceTime: '2025-11-16 10:33:41' }
-]
 
 /** 下芯数明细（点击「下芯数」打开；下芯数量合计 = 86 颗） */
 interface CoreSetDetailRow {
@@ -245,6 +218,36 @@ const pouredDetailRows: PouredDetailRow[] = [
   { taskNo: 'XH20251116021', line: '大机线', productPartNo: '1002381205R', blankSerialNo: 'MP-0021', qty: 10, flaskSerialNo: 'SX-0021', furnaceNo: 'RC-06', ladleNo: 'B-01', ladleBatch: '3', pourTime: '2025-11-16 12:45:58' },
   { taskNo: 'XH20251116022', line: '机体线', productPartNo: '1000000455R', blankSerialNo: 'MP-0022', qty: 7, flaskSerialNo: 'SX-0022', furnaceNo: 'RC-06', ladleNo: 'B-02', ladleBatch: '4', pourTime: '2025-11-16 13:08:27' },
   { taskNo: 'XH20251116023', line: '曲轴线', productPartNo: '1001560177R', blankSerialNo: 'MP-0023', qty: 5, flaskSerialNo: 'SX-0023', furnaceNo: 'RC-02', ladleNo: 'B-03', ladleBatch: '3', pourTime: '2025-11-16 14:31:05' }
+]
+
+/** 转运数明细（点击「转运数」打开；字段对齐砂箱转运记录） */
+interface TransferDetailRow {
+  line: string
+  flaskNo: string
+  partNo: string
+  dateNo: string
+  serialNo: string
+  pourTime: string
+  transferTime: string
+}
+
+const transferDetailRows: TransferDetailRow[] = [
+  { line: '新产品线', flaskNo: '3302140003-1011,33021400…', partNo: '1000544003R', dateNo: '261201', serialNo: '01', pourTime: '2026-11-30 21:33:18', transferTime: '2026-12-01 10:01:18' },
+  { line: '新产品线', flaskNo: '3302140003-1010,33021400…', partNo: '1000544003R', dateNo: '261130', serialNo: '01', pourTime: '2026-11-30 21:15:54', transferTime: '2026-12-01 10:01:20' },
+  { line: '新产品线', flaskNo: '3302140003-1032,33021400…', partNo: '1000544003R', dateNo: '261129', serialNo: '03', pourTime: '2026-11-30 21:15:21', transferTime: '2026-12-01 10:01:21' },
+  { line: '新产品线', flaskNo: '3302140003-1014,33021400…', partNo: '1000544003R', dateNo: '261130', serialNo: '04', pourTime: '2026-11-30 21:14:50', transferTime: '2026-12-01 10:01:22' },
+  { line: '新产品线', flaskNo: '3302140001-1059,33021400…', partNo: '331001000002R', dateNo: '261130', serialNo: '01', pourTime: '2026-11-30 21:14:13', transferTime: '2026-12-01 10:01:24' },
+  { line: '新产品线', flaskNo: '3302140001-1007,33021400…', partNo: '331001000002R', dateNo: '261130', serialNo: '03', pourTime: '2026-11-30 21:12:21', transferTime: '2026-12-01 10:01:25' },
+  { line: '新产品线', flaskNo: '3302140001-1055,33021400…', partNo: '331001000002R', dateNo: '261130', serialNo: '04', pourTime: '2026-11-30 21:05:49', transferTime: '2026-12-01 10:01:26' },
+  { line: '新产品线', flaskNo: '3302140001-1009,33021400…', partNo: '331001000002R', dateNo: '261130', serialNo: '02', pourTime: '2026-11-30 21:05:39', transferTime: '2026-12-01 10:01:27' },
+  { line: '新产品线', flaskNo: '3202140007-1006,32021400…', partNo: 'X11.05504-9163', dateNo: '261129', serialNo: '04', pourTime: '2026-11-30 21:04:40', transferTime: '2026-12-01 10:01:28' },
+  { line: '新产品线', flaskNo: '3202140007-1009,32021400…', partNo: 'X11.05504-9163', dateNo: '261130', serialNo: '03', pourTime: '2026-11-30 21:04:34', transferTime: '2026-12-01 10:01:30' },
+  { line: '新产品线', flaskNo: '3202140007-1004,32021400…', partNo: 'X11.05504-9163', dateNo: '261130', serialNo: '02', pourTime: '2026-11-30 21:03:51', transferTime: '2026-12-01 10:01:31' },
+  { line: '新产品线', flaskNo: '3202140007-1013,32021400…', partNo: 'X11.05504-9163', dateNo: '261130', serialNo: '01', pourTime: '2026-11-30 21:03:45', transferTime: '2026-12-01 10:01:34' },
+  { line: '机体线', flaskNo: '3302140005-1021,33021400…', partNo: '1002380677R', dateNo: '261130', serialNo: '02', pourTime: '2026-11-30 20:48:12', transferTime: '2026-12-01 10:02:05' },
+  { line: '机体线', flaskNo: '3302140005-1018,33021400…', partNo: '1000000244R', dateNo: '261130', serialNo: '01', pourTime: '2026-11-30 20:42:37', transferTime: '2026-12-01 10:02:11' },
+  { line: '曲轴线', flaskNo: '3102140002-1044,31021400…', partNo: '1001560088R', dateNo: '261129', serialNo: '03', pourTime: '2026-11-30 20:31:08', transferTime: '2026-12-01 10:02:18' },
+  { line: '大机线', flaskNo: '3402140009-1008,34021400…', partNo: '1002381102R', dateNo: '261130', serialNo: '02', pourTime: '2026-11-30 20:22:55', transferTime: '2026-12-01 10:02:26' }
 ]
 
 /** 任务列表 mock（各班组共用同一套数据） */
@@ -459,11 +462,10 @@ const pourTonsOption: EChartsOption = {
 }
 
 /** 生产趋势：图例改为面板头部单选下拉（仅各系列，无「全部」），单系列面积图 */
-const trendSeriesNames = ['计划数', '造型数', '合箱数', '浇注数', '转运数'] as const
+const trendSeriesNames = ['计划数', '合箱数', '浇注数', '转运数'] as const
 
 const trendSeriesData: Record<(typeof trendSeriesNames)[number], number[]> = {
   计划数: [128, 132, 126, 140, 136, 142, 128],
-  造型数: [116, 121, 118, 129, 124, 133, 116],
   合箱数: [112, 118, 114, 124, 120, 128, 113],
   浇注数: [108, 114, 110, 120, 116, 124, 108],
   转运数: [104, 110, 106, 116, 112, 120, 104]
@@ -472,7 +474,6 @@ const trendSeriesData: Record<(typeof trendSeriesNames)[number], number[]> = {
 /** 各系列主色（面积渐变同色系） */
 const trendSeriesColor: Record<(typeof trendSeriesNames)[number], string> = {
   计划数: '#20cfff',
-  造型数: '#4ee6a6',
   合箱数: '#ffd52a',
   浇注数: '#9b8cff',
   转运数: '#ff4f8b'
@@ -1012,7 +1013,7 @@ const panels = computed(() => [
     </template>
   </LineDashboardShell>
 
-  <!-- 指标 → 明细弹框：计划数 / 造型数 / 下芯数 / 合箱数 / 待浇注数 / 浇注数共用壳，按 detailKey 切换表格 -->
+  <!-- 指标 → 明细弹框：计划数 / 下芯数 / 合箱数 / 待浇注数 / 浇注数 / 转运数共用壳，按 detailKey 切换表格 -->
   <Teleport to="body">
     <div
       v-if="detailOpen"
@@ -1080,36 +1081,6 @@ const panels = computed(() => [
                   </td>
                 </tr>
               </tfoot>
-            </table>
-
-            <!-- 造型数 → 造型数明细 -->
-            <table v-else-if="detailKey === 'molding'" class="inbound-modal-table">
-              <thead>
-                <tr>
-                  <th>序号</th>
-                  <th>产线</th>
-                  <th>任务编号</th>
-                  <th>任务类型</th>
-                  <th>系列</th>
-                  <th>毛坯件号</th>
-                  <th>日期号</th>
-                  <th>流水号</th>
-                  <th>生产时间</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(row, index) in moldingDetailRows" :key="row.taskNo">
-                  <td class="num">{{ index + 1 }}</td>
-                  <td>{{ row.line }}</td>
-                  <td>{{ row.taskNo }}</td>
-                  <td>{{ row.taskType }}</td>
-                  <td>{{ row.series }}</td>
-                  <td>{{ row.blankNo }}</td>
-                  <td>{{ row.dateNo }}</td>
-                  <td>{{ row.serialNo }}</td>
-                  <td>{{ row.produceTime }}</td>
-                </tr>
-              </tbody>
             </table>
 
             <!-- 下芯数 → 下芯数明细 -->
@@ -1210,7 +1181,7 @@ const panels = computed(() => [
             </table>
 
             <!-- 浇注数 → 浇注数明细 -->
-            <table v-else class="inbound-modal-table">
+            <table v-else-if="detailKey === 'poured'" class="inbound-modal-table">
               <thead>
                 <tr>
                   <th>序号</th>
@@ -1250,6 +1221,34 @@ const panels = computed(() => [
                   <td colspan="5"></td>
                 </tr>
               </tfoot>
+            </table>
+
+            <!-- 转运数 → 砂箱转运明细 -->
+            <table v-else class="inbound-modal-table">
+              <thead>
+                <tr>
+                  <th>序号</th>
+                  <th>产线</th>
+                  <th>砂箱号</th>
+                  <th>件号</th>
+                  <th>日期号</th>
+                  <th>流水号</th>
+                  <th>浇注时间</th>
+                  <th>转运时间</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(row, index) in transferDetailRows" :key="`${row.flaskNo}-${row.serialNo}`">
+                  <td class="num">{{ index + 1 }}</td>
+                  <td>{{ row.line }}</td>
+                  <td>{{ row.flaskNo }}</td>
+                  <td>{{ row.partNo }}</td>
+                  <td>{{ row.dateNo }}</td>
+                  <td>{{ row.serialNo }}</td>
+                  <td>{{ row.pourTime }}</td>
+                  <td>{{ row.transferTime }}</td>
+                </tr>
+              </tbody>
             </table>
           </div>
         </div>

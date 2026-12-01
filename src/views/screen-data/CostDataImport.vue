@@ -1,92 +1,104 @@
 <template>
   <div class="cost-data-import">
-    <!-- 查询条件（与实际项目一致：隶属组织切换，各厂区只维护自己的数据） -->
-    <div class="query-card">
-      <div class="query-header">
-        <span class="query-header-title">查询条件</span>
-        <div class="query-header-org">
-          <span class="org-label">隶属组织</span>
-          <a-select
-            v-model:value="currentSite"
-            class="org-select"
-            :options="siteOptions"
-            show-search
-            option-filter-prop="label"
-          />
-        </div>
-      </div>
-      <div class="query-body">
-        <div class="query-row">
-          <span class="query-label">年度范围</span>
-          <div class="range-box">
-            <a-select
-              v-model:value="yearFrom"
-              class="year-select"
-              :options="yearOptions"
-            />
-            <span class="range-sep">至</span>
-            <a-select
-              v-model:value="yearTo"
-              class="year-select"
-              :options="yearOptions"
-            />
-          </div>
-        </div>
-        <div class="query-actions">
-          <a-button @click="handleDownloadTemplate">
-            <DownloadOutlined />
-            下载模板
-          </a-button>
-          <a-button @click="handleExport">
-            <ExportOutlined />
-            导出
-          </a-button>
-          <a-button type="primary" @click="handleImport">
-            <UploadOutlined />
-            导入
-          </a-button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 数据明细：仅当前隶属组织的数据 -->
-    <a-card :bordered="false" class="table-card">
-      <a-tabs v-model:activeKey="dimKey">
-        <a-tab-pane key="year" tab="年度成本" />
-        <a-tab-pane key="fee" tab="费用构成明细" />
-        <template #rightExtra>
-          <a-space :size="12">
-            <a-select
-              v-if="dimKey === 'fee'"
-              v-model:value="feeYearSelect"
-              style="width: 110px"
-              :options="feeYearOptions"
-            />
-            <span class="table-unit">
-              当前组织：{{ currentSite }}　单位：{{ unit }}
-            </span>
+    <!-- 搜索栏：仅年度范围（组织由上方全局查询条切换） -->
+    <a-card :bordered="false" class="filter-card">
+      <a-row align="middle" justify="space-between">
+        <a-col>
+          <a-form layout="inline">
+            <a-form-item label="年度范围">
+              <a-space :size="8">
+                <a-select
+                  v-model:value="yearFrom"
+                  placeholder="开始年份"
+                  style="width: 140px"
+                >
+                  <a-select-option v-for="y in yearOptions" :key="y" :value="y">
+                    {{ y }}年
+                  </a-select-option>
+                </a-select>
+                <span>至</span>
+                <a-select
+                  v-model:value="yearTo"
+                  placeholder="结束年份"
+                  style="width: 140px"
+                >
+                  <a-select-option v-for="y in yearOptions" :key="y" :value="y">
+                    {{ y }}年
+                  </a-select-option>
+                </a-select>
+              </a-space>
+            </a-form-item>
+          </a-form>
+        </a-col>
+        <a-col>
+          <a-space :size="8">
+            <a-button type="primary" @click="handleSearch">
+              <SearchOutlined />
+              搜索
+            </a-button>
+            <a-button @click="handleReset">
+              <ReloadOutlined />
+              重置
+            </a-button>
           </a-space>
-        </template>
-      </a-tabs>
+        </a-col>
+      </a-row>
+    </a-card>
 
-      <!-- 年度成本：当前厂区 × 年度范围 -->
+    <!-- 数据明细：年度成本 / 费用构成（首页成本中心及弹框） -->
+    <a-card :bordered="false" class="table-card">
+      <div class="table-toolbar">
+        <a-tabs v-model:activeKey="dimKey" class="inline-tabs">
+          <a-tab-pane key="year" tab="年度成本" />
+          <a-tab-pane key="fee" tab="费用构成" />
+        </a-tabs>
+        <a-space :size="12">
+          <a-select
+            v-if="dimKey === 'fee'"
+            v-model:value="feeYearSelect"
+            style="width: 110px"
+            :options="feeYearOptions"
+          />
+          <span class="table-unit">单位：{{ unit }}</span>
+          <a-space :size="8">
+            <a-button @click="handleDownloadTemplate">
+              <DownloadOutlined />
+              下载模板
+            </a-button>
+            <a-button @click="handleExport">
+              <ExportOutlined />
+              导出
+            </a-button>
+            <a-button type="primary" @click="handleImport">
+              <UploadOutlined />
+              导入
+            </a-button>
+          </a-space>
+        </a-space>
+      </div>
+
+      <!-- 年度成本：年份 × 1~12月 + 年度指标（无组织列，组织由全局切换） -->
       <a-table
         v-if="dimKey === 'year'"
         :columns="yearColumns"
         :data-source="yearTableData"
         :pagination="false"
         row-key="key"
-        :scroll="{ x: 900 }"
+        :scroll="{ x: 1400 }"
         size="middle"
+        bordered
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key.startsWith('c')">
-            <span :class="{ 'cell-zero': record[column.key] === 0 }">{{ record[column.key] }}</span>
+            <span :class="{ 'cell-zero': !record[column.key] }">{{ formatValue(record[column.key]) }}</span>
+          </template>
+          <template v-else-if="column.key === 'sum'">
+            <strong>{{ formatValue(record.sum) }}</strong>
           </template>
         </template>
       </a-table>
 
-      <!-- 费用构成：当前厂区 + 当前年 -->
+      <!-- 费用构成：费用项 × 1~12月（对应成本中心弹框） -->
       <a-table
         v-else
         :columns="feeColumns"
@@ -95,10 +107,11 @@
         row-key="key"
         :scroll="{ x: 1400 }"
         size="middle"
+        bordered
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key.startsWith('c')">
-            <span :class="{ 'cell-zero': record[column.key] === 0 }">{{ record[column.key] }}</span>
+            <span :class="{ 'cell-zero': !record[column.key] }">{{ formatValue(record[column.key]) }}</span>
           </template>
         </template>
       </a-table>
@@ -107,7 +120,7 @@
     <!-- 导入弹窗 -->
     <a-modal
       v-model:open="importModalVisible"
-      :title="`成本数据导入 - ${currentSite}`"
+      :title="`吨均制造成本 - Excel批量导入`"
       :width="600"
       @ok="handleImportConfirm"
       @cancel="handleImportCancel"
@@ -120,9 +133,6 @@
         style="margin-bottom: 16px"
       />
       <a-form :label-col="{ span: 6 }" :wrapper-col="{ span: 18 }">
-        <a-form-item label="隶属组织">
-          <a-tag color="blue">{{ currentSite }}</a-tag>
-        </a-form-item>
         <a-form-item label="选择文件" required>
           <a-upload
             :file-list="fileList"
@@ -135,7 +145,7 @@
               选择Excel文件
             </a-button>
           </a-upload>
-          <div class="upload-tip">仅支持 .xlsx、.xls；只覆盖当前隶属组织的数据，不影响其他厂区</div>
+          <div class="upload-tip">仅支持 .xlsx、.xls 格式文件，导入后将覆盖当前维度的全部数据</div>
         </a-form-item>
       </a-form>
     </a-modal>
@@ -143,59 +153,84 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import {
   UploadOutlined,
   DownloadOutlined,
-  ExportOutlined
+  ExportOutlined,
+  ReloadOutlined,
+  SearchOutlined
 } from '@ant-design/icons-vue'
 import * as XLSX from 'xlsx'
+import { currentOrg, currentCostSite } from '@/composables/useGlobalOrg'
 
-// ========== 常量 ==========
+// ========== 常量：与首页「成本中心」及弹框一致 ==========
 const unit = '元/吨'
+const metricLabel = '吨均制造成本'
 
-/** 隶属组织（对应实际项目厂区切换）；不含材料成型（其为寒亭+安丘合计，非独立维护主体） */
-const siteOptions = [
-  { value: '寒亭', label: '寒亭' },
-  { value: '安丘厂区', label: '安丘厂区' }
+const monthLabels = [
+  '1月', '2月', '3月', '4月', '5月', '6月',
+  '7月', '8月', '9月', '10月', '11月', '12月'
 ]
-/** 内部存储 key */
-const siteKeyMap: Record<string, string> = {
-  寒亭: '寒亭',
-  安丘厂区: '安丘厂区'
-}
 
-const yearLabels = (() => {
+/** 与 PlantDashboard 成本中心 Tab 一致 */
+const costSites = ['材料成型', '工业园区', '安丘厂区'] as const
+type CostSite = (typeof costSites)[number]
+
+const yearOptions = (() => {
   const y = new Date().getFullYear()
   return Array.from({ length: 5 }, (_, i) => String(y - 4 + i))
 })()
 
-const yearOptions = yearLabels.map(y => ({ value: y, label: `${y}年` }))
+// ========== 查询 ==========
+const yearFrom = ref(yearOptions[0])
+const yearTo = ref(yearOptions[yearOptions.length - 1])
 
+const handleSearch = () => {
+  // 年度范围变化后由 computed 自动刷新
+}
+
+const handleReset = () => {
+  yearFrom.value = yearOptions[0]
+  yearTo.value = yearOptions[yearOptions.length - 1]
+  handleSearch()
+}
+
+// ========== 数据存储（无厂区列：组织由全局查询条切换） ==========
 type DimKey = 'year' | 'fee'
 const dimKey = ref<DimKey>('year')
 
-// ========== 状态：隶属组织 + 年度范围 ==========
-const currentSite = ref(siteOptions[0].value)
-const yearFrom = ref(yearLabels[0])
-const yearTo = ref(yearLabels[yearLabels.length - 1])
-
-/** 内部 key：当前组织对应的成本中心厂区 */
-const currentSiteKey = computed(() => siteKeyMap[currentSite.value] ?? currentSite.value)
-
 /**
- * 各厂区独立数据（只维护自己的；材料成型=合计，不在此维护）：
- * siteYearData[厂区][year] = 元/吨
+ * 年度成本（元/吨）：年 × 12月；首页成本中心柱状图用年度指标（年均）
+ * siteMonthly[厂区][year] = 12个月成本
  */
-const siteYearData = reactive<Record<string, Record<string, number>>>({
-  寒亭: { 2022: 232, 2023: 245, 2024: 238, 2025: 249, 2026: 236 },
-  安丘厂区: { 2022: 255, 2023: 261, 2024: 247, 2025: 258, 2026: 244 }
+const siteMonthly = reactive<Record<string, Record<string, number[]>>>({
+  材料成型: {
+    2022: [242, 251, 248, 255, 246, 250, 244, 249, 253, 247, 252, 248],
+    2023: [230, 238, 234, 241, 233, 237, 231, 236, 240, 235, 239, 236],
+    2024: [246, 255, 251, 258, 249, 253, 247, 252, 256, 250, 254, 251],
+    2025: [235, 244, 240, 247, 238, 242, 236, 241, 245, 239, 243, 240],
+    2026: [223, 232, 228, 235, 226, 230, 224, 229, 233, 227, 231, 228]
+  },
+  工业园区: {
+    2022: [226, 235, 231, 238, 229, 233, 227, 232, 236, 230, 234, 231],
+    2023: [239, 248, 244, 251, 242, 246, 240, 245, 249, 243, 247, 244],
+    2024: [232, 241, 237, 244, 235, 239, 233, 238, 242, 236, 240, 237],
+    2025: [243, 252, 248, 255, 246, 250, 244, 249, 253, 247, 251, 248],
+    2026: [230, 239, 235, 242, 233, 237, 231, 236, 240, 234, 238, 235]
+  },
+  安丘厂区: {
+    2022: [249, 258, 254, 261, 252, 256, 250, 255, 259, 253, 257, 254],
+    2023: [255, 264, 260, 267, 258, 262, 256, 261, 265, 259, 263, 260],
+    2024: [241, 250, 246, 253, 244, 248, 242, 247, 251, 245, 249, 246],
+    2025: [252, 261, 257, 264, 255, 259, 253, 258, 262, 256, 260, 257],
+    2026: [238, 247, 243, 250, 241, 245, 239, 244, 248, 242, 246, 243]
+  }
 })
 
 /** 费用构成（弹框）：厂区 → 年 → 费用项 → 12月 */
 const feeCategories = ['原材料', '辅料', '动能', '废品损失', '设备维修', '工具工装', '外部加工费']
-const monthLabels = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
 function genFeeBase(): number[][] {
   return [
@@ -210,7 +245,7 @@ function genFeeBase(): number[][] {
 }
 
 function buildFeeData(siteKey: string, year: string): Record<string, number[]> {
-  const siteIdx = ['寒亭', '安丘厂区'].indexOf(siteKey)
+  const siteIdx = costSites.indexOf(siteKey as CostSite)
   const seed = Math.max(0, siteIdx) * 3 + (parseInt(year, 10) % 3)
   const base = genFeeBase()
   const out: Record<string, number[]> = {}
@@ -227,52 +262,71 @@ const ensureFee = (siteKey: string, year: string) => {
   return feeData[siteKey][year]
 }
 
-/** 年度 Tab 用的费用年份：取范围末年 */
-const feeYear = computed(() => yearTo.value)
+const feeYearSelect = ref(yearOptions[yearOptions.length - 1])
+
 /** 费用 Tab 可选年份：范围内 */
 const feeYearOptions = computed(() => {
-  const from = yearLabels.indexOf(yearFrom.value)
-  const to = yearLabels.indexOf(yearTo.value)
-  const [a, b] = from <= to ? [from, to] : [to, from]
-  return yearLabels.slice(a, b + 1).map(y => ({ value: y, label: `${y}年` }))
+  const from = yearOptions.indexOf(yearFrom.value)
+  const to = yearOptions.indexOf(yearTo.value)
+  const [a, b] = from >= 0 && to >= 0 && from <= to ? [from, to] : [0, yearOptions.length - 1]
+  return yearOptions.slice(a, b + 1).map(y => ({ value: y, label: `${y}年` }))
 })
-const feeYearSelect = ref(yearLabels[yearLabels.length - 1])
-
-// 组织/年份切换时保证费用数据存在
-const currentFee = computed(() => ensureFee(currentSiteKey.value, feeYearSelect.value))
 
 /** 当前年份范围（from <= to） */
 const activeYears = computed(() => {
-  const from = yearLabels.indexOf(yearFrom.value)
-  const to = yearLabels.indexOf(yearTo.value)
-  const [a, b] = from <= to ? [from, to] : [to, from]
-  return yearLabels.slice(a, b + 1)
+  const from = yearOptions.indexOf(yearFrom.value)
+  const to = yearOptions.indexOf(yearTo.value)
+  const [a, b] = from >= 0 && to >= 0 && from <= to ? [from, to] : [0, yearOptions.length - 1]
+  return yearOptions.slice(a, b + 1)
+})
+
+/** 当前组织对应厂区的费用数据 */
+const currentFee = computed(() => ensureFee(currentCostSite.value, feeYearSelect.value))
+
+// 组织切换时，费用年份若不在范围内则回落
+watch([currentCostSite, activeYears], () => {
+  if (!activeYears.value.includes(feeYearSelect.value)) {
+    feeYearSelect.value = activeYears.value[activeYears.value.length - 1]
+  }
 })
 
 // ========== 表格 ==========
+const sumRow = (values: number[]) => values.reduce((s, v) => s + (v || 0), 0)
+
 const yearColumns = computed(() => [
   { title: '序号', key: 'index', dataIndex: 'index', width: 70, align: 'center' },
-  { title: '隶属组织', key: 'name', dataIndex: 'name', width: 180, fixed: 'left' },
-  ...activeYears.value.map((y, i) => ({
-    title: `${y}年`,
+  { title: '年份', key: 'name', dataIndex: 'name', width: 100, fixed: 'left' },
+  ...monthLabels.map((label, i) => ({
+    title: label,
     key: `c${i + 1}`,
     dataIndex: `c${i + 1}`,
-    width: 110,
+    width: 90,
     align: 'center'
-  }))
+  })),
+  { title: '年度指标', key: 'sum', dataIndex: 'sum', width: 110, align: 'center' }
 ])
 
+const ensureYearMonthly = (site: string, year: string) => {
+  if (!siteMonthly[site]) siteMonthly[site] = {}
+  if (!siteMonthly[site][year]) siteMonthly[site][year] = monthLabels.map(() => 0)
+  return siteMonthly[site][year]
+}
+
 const yearTableData = computed(() => {
-  const key = currentSiteKey.value
-  const row: Record<string, any> = {
-    key,
-    index: 1,
-    name: currentSite.value
-  }
-  activeYears.value.forEach((y, i) => {
-    row[`c${i + 1}`] = siteYearData[key]?.[y] ?? 0
+  const site = currentCostSite.value
+  return activeYears.value.map((y, idx) => {
+    const values = ensureYearMonthly(site, y)
+    const row: Record<string, any> = {
+      key: y,
+      index: idx + 1,
+      name: `${y}年`,
+      sum: sumRow(values)
+    }
+    values.forEach((v, i) => {
+      row[`c${i + 1}`] = v ?? 0
+    })
+    return row
   })
-  return [row]
 })
 
 const feeColumns = computed(() => [
@@ -298,30 +352,38 @@ const feeTableData = computed(() => {
   })
 })
 
+const formatValue = (v: number | undefined) => {
+  if (v === undefined || v === null || v === 0) return '-'
+  return v
+}
+
 // ========== 导入 ==========
 const importModalVisible = ref(false)
 const fileList = ref<any[]>([])
 
-const dimLabel = computed(() => (dimKey.value === 'year' ? '年度成本' : '费用构成明细'))
+const dimLabel = computed(() => (dimKey.value === 'year' ? '年度成本' : '费用构成'))
 
 const importTip = computed(() => {
   if (dimKey.value === 'year') {
-    return `仅导入隶属组织【${currentSite.value}】的年度成本，覆盖该组织在 ${activeYears.value[0]}年~${activeYears.value[activeYears.value.length - 1]}年 的数据；不影响其他厂区。列格式：年份、成本（${unit}）。`
+    return `导入将覆盖【${metricLabel} - 年度成本】范围 ${activeYears.value[0]}年~${activeYears.value[activeYears.value.length - 1]}年 的各月数据（组织：${currentOrg.value}）。列格式：年份、${monthLabels.join('、')}（${unit}）。`
   }
-  return `仅导入隶属组织【${currentSite.value}】${feeYearSelect.value}年 的费用构成（对应成本中心弹框），不影响其他厂区/年份。列格式：费用项、${monthLabels.join('、')}（${unit}）。`
+  return `导入将覆盖【${metricLabel} - 费用构成】${feeYearSelect.value}年 的费用项数据（对应成本中心弹框，组织：${currentOrg.value}）。列格式：费用项、${monthLabels.join('、')}（${unit}）。`
 })
 
 const handleImport = () => {
   fileList.value = []
   importModalVisible.value = true
 }
+
 const handleImportCancel = () => {
   fileList.value = []
 }
+
 const beforeUpload = (file: any) => {
   fileList.value = [file]
   return false
 }
+
 const handleRemoveFile = () => {
   fileList.value = []
 }
@@ -333,7 +395,7 @@ const handleImportConfirm = () => {
   }
   const file = fileList.value[0]
   const reader = new FileReader()
-  reader.onload = (e) => {
+  reader.onload = e => {
     try {
       const workbook = XLSX.read(e.target?.result, { type: 'array' })
       const sheet = workbook.Sheets[workbook.SheetNames[0]]
@@ -342,44 +404,36 @@ const handleImportConfirm = () => {
         message.warning('导入文件无有效数据')
         return
       }
-      const siteKey = currentSiteKey.value
+      const site = currentCostSite.value
 
       if (dimKey.value === 'year') {
-        if (!siteYearData[siteKey]) siteYearData[siteKey] = {}
+        const years = activeYears.value
+        years.forEach(y => ensureYearMonthly(site, y))
         rows.forEach(row => {
           const year = String(row['年份'] || row['年度'] || row['year'] || '')
             .replace(/年$/, '')
             .trim()
-          if (!yearLabels.includes(year)) return
-          // 只写当前范围年份
-          if (!activeYears.value.includes(year)) return
-          siteYearData[siteKey][year] = Number(row['成本'] ?? row['吨均成本'] ?? row[unit] ?? Object.values(row).find(v => typeof v === 'number') ?? 0) || 0
+          if (!yearLabelsIncludes(year)) return
+          if (!years.includes(year)) return
+          siteMonthly[site][year] = monthLabels.map(
+            m => Number(row[m]) || Number(row[m.replace('月', '')]) || 0
+          )
         })
-        // 也支持宽表：一行组织 + 多年列
-        if (rows.length === 1) {
-          const r = rows[0]
-          activeYears.value.forEach(y => {
-            const v = Number(r[`${y}年`] ?? r[y])
-            if (!Number.isNaN(v) && (r[`${y}年`] !== undefined || r[y] !== undefined)) {
-              siteYearData[siteKey][y] = v || 0
-            }
-          })
-        }
       } else {
-        const fee = ensureFee(siteKey, feeYearSelect.value)
+        const fee = ensureFee(site, feeYearSelect.value)
         const next: Record<string, number[]> = {}
         feeCategories.forEach(cat => (next[cat] = monthLabels.map(() => 0)))
         rows.forEach(row => {
           const cat = String(row['费用项'] || row['项目'] || '').trim()
           if (!next[cat]) return
-          next[cat] = monthLabels.map(m => Number(row[m]) || 0)
+          next[cat] = monthLabels.map(m => Number(row[m]) || Number(row[m.replace('月', '')]) || 0)
         })
         feeCategories.forEach(cat => {
           fee[cat] = next[cat]
         })
       }
 
-      message.success(`导入成功（${currentSite.value}），共处理 ${rows.length} 行`)
+      message.success(`导入成功，共处理 ${rows.length} 行数据`)
       importModalVisible.value = false
       fileList.value = []
     } catch {
@@ -389,12 +443,17 @@ const handleImportConfirm = () => {
   reader.readAsArrayBuffer(file)
 }
 
+const yearLabelsIncludes = (year: string) => yearOptions.includes(year)
+
 // ========== 模板下载 / 导出 ==========
 const buildSheetRows = () => {
-  const siteKey = currentSiteKey.value
+  const site = currentCostSite.value
   if (dimKey.value === 'year') {
-    const header = ['年份', '成本']
-    const body = activeYears.value.map(y => [`${y}年`, siteYearData[siteKey]?.[y] ?? 0])
+    const header = ['年份', ...monthLabels]
+    const body = activeYears.value.map(y => {
+      const values = ensureYearMonthly(site, y)
+      return [`${y}年`, ...values]
+    })
     return { header, body }
   }
   const fee = currentFee.value
@@ -409,9 +468,8 @@ const handleDownloadTemplate = () => {
   const ws = XLSX.utils.aoa_to_sheet([header, ...emptyBody])
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, ws, dimLabel.value.slice(0, 20))
-  const org = currentSite.value
   const ySuffix = dimKey.value === 'fee' ? `_${feeYearSelect.value}年` : ''
-  XLSX.writeFile(wb, `吨均成本_${org}_${dimLabel.value}${ySuffix}_导入模板.xlsx`)
+  XLSX.writeFile(wb, `${metricLabel}_${dimLabel.value}${ySuffix}_导入模板.xlsx`)
   message.success('模板下载成功')
 }
 
@@ -420,9 +478,11 @@ const handleExport = () => {
   const ws = XLSX.utils.aoa_to_sheet([header, ...body])
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, ws, dimLabel.value.slice(0, 20))
-  const org = currentSite.value
   const ySuffix = dimKey.value === 'fee' ? `_${feeYearSelect.value}年` : ''
-  XLSX.writeFile(wb, `吨均成本_${org}_${dimLabel.value}${ySuffix}_${new Date().toISOString().slice(0, 10)}.xlsx`)
+  XLSX.writeFile(
+    wb,
+    `${metricLabel}_${dimLabel.value}${ySuffix}_${new Date().toISOString().slice(0, 10)}.xlsx`
+  )
   message.success('导出成功')
 }
 </script>
@@ -434,83 +494,28 @@ const handleExport = () => {
   gap: 16px;
 }
 
-/* 查询条件：蓝条 + 组织下拉（对齐实际项目） */
-.query-card {
-  background: #fff;
-  border-radius: 6px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-  overflow: hidden;
+.filter-card {
+  margin-bottom: 0;
 }
 
-.query-header {
+.filter-card :deep(.ant-form-item) {
+  margin-bottom: 0;
+}
+
+.table-toolbar {
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding: 10px 16px;
-  background: linear-gradient(90deg, #2b6de5 0%, #3d8bf5 100%);
-  color: #fff;
-}
-
-.query-header-title {
-  font-weight: 600;
-  font-size: 14px;
-  letter-spacing: 1px;
-}
-
-.query-header-org {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.org-label {
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.org-select {
-  width: 200px;
-}
-
-.query-body {
-  padding: 16px 20px 20px;
-  display: flex;
-  flex-direction: column;
+  justify-content: space-between;
   gap: 16px;
+  margin-bottom: 8px;
 }
 
-.query-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+.inline-tabs {
+  flex: 1;
 }
 
-.query-label {
-  width: 72px;
-  flex-shrink: 0;
-  font-weight: 500;
-  color: #333;
-  text-align: right;
-}
-
-.range-box {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.year-select {
-  width: 120px;
-}
-
-.range-sep {
-  color: #666;
-}
-
-.query-actions {
-  display: flex;
-  gap: 12px;
-  padding-left: 88px;
+.inline-tabs :deep(.ant-tabs-nav) {
+  margin-bottom: 0;
 }
 
 .table-unit {

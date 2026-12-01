@@ -120,13 +120,21 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
     // 现场管理路径
     '/site': { title: '现场管理', path: '/site/safety-inspection', icon: CalendarOutlined },
     '/site/safety-inspection': { title: '安全巡检', path: '/site/safety-inspection', icon: CalendarOutlined },
+    // 大屏组态管理路径
+    '/screen-config': { title: '大屏管理', path: '/screen-config', icon: InboxOutlined },
+    '/screen-config/device-binding': { title: '设备工位配置', path: '/screen-config/device-binding', icon: InboxOutlined },
+    '/screen-config/icon-manage': { title: '节点图标管理', path: '/screen-config/icon-manage', icon: InboxOutlined },
+    '/screen-config/node-status': { title: '节点状态管理', path: '/screen-config/node-status', icon: InboxOutlined },
     // 大屏指标数据管理路径
     '/screen-data': { title: '大屏指标数据管理', path: '/screen-data/repair-cost', icon: InboxOutlined },
     '/screen-data/equipment': { title: '设备数据导入', path: '/screen-data/equipment', icon: InboxOutlined },
     '/screen-data/repair-cost': { title: '吨均设备维修费用', path: '/screen-data/repair-cost', icon: InboxOutlined },
     '/screen-data/spare-part': { title: '备件库存金额', path: '/screen-data/spare-part', icon: InboxOutlined },
-    '/screen-data/cost': { title: '成本导入', path: '/screen-data/cost', icon: InboxOutlined },
+    '/screen-data/cost': { title: '吨均制造成本', path: '/screen-data/cost', icon: InboxOutlined },
     '/screen-data/external-scrap-report': { title: '外部废品率报表', path: '/screen-data/external-scrap-report', icon: InboxOutlined },
+    '/screen-data/casting-plating-rate': { title: '铸件刷镀率', path: '/screen-data/casting-plating-rate', icon: InboxOutlined },
+    '/screen-data/test-fault-rate': { title: '试车故障率', path: '/screen-data/test-fault-rate', icon: InboxOutlined },
+    '/screen-data/scrap-loss': { title: '吨均废品损失', path: '/screen-data/scrap-loss', icon: InboxOutlined },
     // 工艺管理路径
     '/craft': { title: '工艺管理', path: '/craft/common-sand-core', icon: ToolOutlined },
     '/craft/common-sand-core': { title: '通用砂芯配置', path: '/craft/common-sand-core', icon: ToolOutlined },
@@ -179,6 +187,11 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
   // 添加现场管理父级菜单
   if (route.path.startsWith('/site')) {
     items.push(pathMap['/site'])
+  }
+
+  // 添加大屏组态管理父级菜单（仅子页面，避免与自身条目重复）
+  if (route.path.startsWith('/screen-config/')) {
+    items.push({ title: '大屏组态管理', path: '/screen-config', icon: InboxOutlined })
   }
 
   // 添加大屏指标数据管理父级菜单

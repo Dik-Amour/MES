@@ -1,0 +1,353 @@
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - complementary [ref=e102]:
+      - generic [ref=e103]:
+        - generic [ref=e104]:
+          - img "dashboard" [ref=e106]
+          - generic [ref=e109]: MES系统
+        - menu [ref=e110]:
+          - menuitem [ref=e111] [cursor=pointer]:
+            - generic [ref=e112]:
+              - img "home" [ref=e113]
+              - text: 首页
+          - generic [ref=e116] [cursor=pointer]:
+            - img "calendar" [ref=e117]
+            - generic [ref=e120]: 清理计划
+          - generic [ref=e121] [cursor=pointer]:
+            - img "tool" [ref=e122]
+            - generic [ref=e125]: 清理生产记录
+          - generic [ref=e126] [cursor=pointer]:
+            - img "inbox" [ref=e127]
+            - generic [ref=e130]: 在制品管理
+          - generic [ref=e131] [cursor=pointer]:
+            - img "fund" [ref=e132]
+            - generic [ref=e135]: 寒亭可视化
+          - generic [ref=e136] [cursor=pointer]:
+            - img "fund" [ref=e137]
+            - generic [ref=e140]: 滨海可视化
+          - generic [ref=e141] [cursor=pointer]:
+            - img "desktop" [ref=e142]
+            - generic [ref=e145]: 大屏组态管理
+          - list [ref=e146]:
+            - menuitem "大屏配置" [ref=e147] [cursor=pointer]
+            - menuitem "设备绑定" [ref=e149] [cursor=pointer]
+            - menuitem "图标管理" [ref=e151] [cursor=pointer]
+          - generic [ref=e153] [cursor=pointer]:
+            - img "database" [ref=e154]
+            - generic [ref=e157]: 大屏指标数据管理
+          - generic [ref=e158] [cursor=pointer]:
+            - img "alert" [ref=e159]
+            - generic [ref=e162]: 安灯异常管理
+          - generic [ref=e163] [cursor=pointer]:
+            - img "bar-chart" [ref=e164]
+            - generic [ref=e167]: 生产报表
+          - generic [ref=e168] [cursor=pointer]:
+            - img "mobile" [ref=e169]
+            - generic [ref=e172]: PDA操作
+          - generic [ref=e173] [cursor=pointer]:
+            - img "tool" [ref=e174]
+            - generic [ref=e177]: 制芯计划
+          - generic [ref=e178] [cursor=pointer]:
+            - img "inbox" [ref=e179]
+            - generic [ref=e182]: 制芯生产管理
+          - generic [ref=e183] [cursor=pointer]:
+            - img "safety" [ref=e184]
+            - generic [ref=e188]: 现场管理
+          - generic [ref=e189] [cursor=pointer]:
+            - img "tool" [ref=e190]
+            - generic [ref=e193]: 工艺管理
+          - generic [ref=e194] [cursor=pointer]:
+            - img "tool" [ref=e195]
+            - generic [ref=e198]: 工装管理
+          - generic [ref=e199] [cursor=pointer]:
+            - img "user" [ref=e200]
+            - generic [ref=e203]: 用户管理
+          - generic [ref=e204] [cursor=pointer]:
+            - img "setting" [ref=e205]
+            - generic [ref=e208]: 系统管理
+    - generic [ref=e209]:
+      - generic [ref=e210]:
+        - button [ref=e212] [cursor=pointer]:
+          - img "menu-fold" [ref=e213]
+        - generic [ref=e217]:
+          - button [ref=e219] [cursor=pointer]:
+            - img "bulb" [ref=e220]
+          - generic [ref=e224] [cursor=pointer]:
+            - img "user" [ref=e227]
+            - generic [ref=e230]: admin
+      - main [ref=e231]:
+        - navigation [ref=e232]:
+          - list [ref=e233]:
+            - listitem [ref=e234]:
+              - link [ref=e236] [cursor=pointer]:
+                - /url: "#/"
+                - img "home" [ref=e237]
+                - text: 首页
+              - text: /
+            - listitem [ref=e240]:
+              - link [ref=e242] [cursor=pointer]:
+                - /url: "#/screen-config"
+                - img "inbox" [ref=e243]
+                - text: 大屏组态管理
+              - text: /
+            - listitem [ref=e246]:
+              - link [ref=e248] [cursor=pointer]:
+                - /url: "#/screen-config/icon-manage"
+                - img "inbox" [ref=e249]
+                - text: 图标管理
+        - generic [ref=e252]:
+          - generic [ref=e253]: 查询条件
+          - generic [ref=e254]:
+            - generic [ref=e255]: 所属组织
+            - generic [ref=e257]:
+              - combobox [ref=e259]
+              - generic "寒亭材料成型中心" [ref=e260]
+        - generic [ref=e262]:
+          - generic [ref=e264]:
+            - generic [ref=e266]:
+              - generic [ref=e267]: 节点类型
+              - button "plus 新增" [ref=e269] [cursor=pointer]:
+                - img "plus" [ref=e270]
+                - generic [ref=e274]: 新增
+            - generic [ref=e275]:
+              - alert [ref=e276]:
+                - img "info-circle" [ref=e277]
+                - generic [ref=e280]: 节点类型含设备与人工工位；所有人工工位共用一个图标；图标从系统内置库选择。
+              - generic [ref=e282] [cursor=pointer]:
+                - img "robot" [ref=e284]
+                - generic [ref=e287]:
+                  - generic [ref=e288]: 机械手
+                  - generic [ref=e289]: robot
+                - generic [ref=e290]:
+                  - button [ref=e292]:
+                    - img "edit" [ref=e293]
+                  - button [ref=e297]:
+                    - img "delete" [ref=e298]
+              - generic [ref=e301] [cursor=pointer]:
+                - img "fire" [ref=e303]
+                - generic [ref=e306]:
+                  - generic [ref=e307]: 热处理
+                  - generic [ref=e308]: heat_treatment
+                - generic [ref=e309]:
+                  - button [ref=e311]:
+                    - img "edit" [ref=e312]
+                  - button [ref=e316]:
+                    - img "delete" [ref=e317]
+              - generic [ref=e320] [cursor=pointer]:
+                - img "tool" [ref=e322]
+                - generic [ref=e325]:
+                  - generic [ref=e326]: 磨床
+                  - generic [ref=e327]: grinder
+                - generic [ref=e328]:
+                  - button [ref=e330]:
+                    - img "edit" [ref=e331]
+                  - button [ref=e335]:
+                    - img "delete" [ref=e336]
+              - generic [ref=e339] [cursor=pointer]:
+                - img "build" [ref=e341]
+                - generic [ref=e344]:
+                  - generic [ref=e345]: 造型机
+                  - generic [ref=e346]: molding
+                - generic [ref=e347]:
+                  - button [ref=e349]:
+                    - img "edit" [ref=e350]
+                  - button [ref=e354]:
+                    - img "delete" [ref=e355]
+              - generic [ref=e358] [cursor=pointer]:
+                - img "experiment" [ref=e360]
+                - generic [ref=e363]:
+                  - generic [ref=e364]: 制芯机
+                  - generic [ref=e365]: core_machine
+                - generic [ref=e366]:
+                  - button [ref=e368]:
+                    - img "edit" [ref=e369]
+                  - button [ref=e373]:
+                    - img "delete" [ref=e374]
+              - generic [ref=e377] [cursor=pointer]:
+                - img "thunderbolt" [ref=e379]
+                - generic [ref=e382]:
+                  - generic [ref=e383]: 抛丸机
+                  - generic [ref=e384]: shot_blast
+                - generic [ref=e385]:
+                  - button [ref=e387]:
+                    - img "edit" [ref=e388]
+                  - button [ref=e392]:
+                    - img "delete" [ref=e393]
+              - generic [ref=e396] [cursor=pointer]:
+                - img "bg-colors" [ref=e398]
+                - generic [ref=e401]:
+                  - generic [ref=e402]: 喷粉机
+                  - generic [ref=e403]: powder_coating
+                - generic [ref=e404]:
+                  - button [ref=e406]:
+                    - img "edit" [ref=e407]
+                  - button [ref=e411]:
+                    - img "delete" [ref=e412]
+              - generic [ref=e415] [cursor=pointer]:
+                - img "car" [ref=e417]
+                - generic [ref=e420]:
+                  - generic [ref=e421]: 输送线
+                  - generic [ref=e422]: conveyor
+                - generic [ref=e423]:
+                  - button [ref=e425]:
+                    - img "edit" [ref=e426]
+                  - button [ref=e430]:
+                    - img "delete" [ref=e431]
+              - generic [ref=e434] [cursor=pointer]:
+                - img "cluster" [ref=e436]
+                - generic [ref=e439]:
+                  - generic [ref=e440]: AGV
+                  - generic [ref=e441]: agv
+                - generic [ref=e442]:
+                  - button [ref=e444]:
+                    - img "edit" [ref=e445]
+                  - button [ref=e449]:
+                    - img "delete" [ref=e450]
+              - generic [ref=e453] [cursor=pointer]:
+                - img "dashboard" [ref=e455]
+                - generic [ref=e458]:
+                  - generic [ref=e459]: 检测台
+                  - generic [ref=e460]: inspect
+                - generic [ref=e461]:
+                  - button [ref=e463]:
+                    - img "edit" [ref=e464]
+                  - button [ref=e468]:
+                    - img "delete" [ref=e469]
+              - generic [ref=e472] [cursor=pointer]:
+                - img "heat-map" [ref=e474]
+                - generic [ref=e477]:
+                  - generic [ref=e478]: 熔炉
+                  - generic [ref=e479]: furnace
+                - generic [ref=e480]:
+                  - button [ref=e482]:
+                    - img "edit" [ref=e483]
+                  - button [ref=e487]:
+                    - img "delete" [ref=e488]
+              - generic [ref=e491] [cursor=pointer]:
+                - img "control" [ref=e493]
+                - generic [ref=e496]:
+                  - generic [ref=e497]: 电柜
+                  - generic [ref=e498]: electric_cabinet
+                - generic [ref=e499]:
+                  - button [ref=e501]:
+                    - img "edit" [ref=e502]
+                  - button [ref=e506]:
+                    - img "delete" [ref=e507]
+              - generic [ref=e510] [cursor=pointer]:
+                - generic [ref=e511]: 冷
+                - generic [ref=e513]:
+                  - generic [ref=e514]: 冷却塔
+                  - generic [ref=e515]: cooling
+                - generic [ref=e516]:
+                  - button [ref=e518]:
+                    - img "edit" [ref=e519]
+                  - button [ref=e523]:
+                    - img "delete" [ref=e524]
+              - generic [ref=e527] [cursor=pointer]:
+                - img "team" [ref=e529]
+                - generic [ref=e532]:
+                  - generic [ref=e533]: 人工工位
+                  - generic [ref=e534]: manual_station
+                - generic [ref=e535]:
+                  - button [ref=e537]:
+                    - img "edit" [ref=e538]
+                  - button [ref=e542]:
+                    - img "delete" [ref=e543]
+              - generic [ref=e546] [cursor=pointer]:
+                - generic [ref=e547]: 其
+                - generic [ref=e549]:
+                  - generic [ref=e550]: 其他
+                  - generic [ref=e551]: other
+                - generic [ref=e552]:
+                  - button [ref=e554]:
+                    - img "edit" [ref=e555]
+                  - button [ref=e559]:
+                    - img "delete" [ref=e560]
+          - generic [ref=e563]:
+            - generic [ref=e564]:
+              - generic [ref=e565]: 状态样式（三态）
+              - generic [ref=e568]:
+                - alert [ref=e569]:
+                  - img "info-circle" [ref=e570]
+                  - generic [ref=e573]: 作业/待机/故障：图标一张，系统按状态改色与动效。
+                - generic [ref=e575]:
+                  - generic [ref=e577]: 作业
+                  - textbox [ref=e578] [cursor=pointer]: "#52c41a"
+                  - generic [ref=e580] [cursor=pointer]:
+                    - combobox [ref=e582]
+                    - generic [ref=e583]: 呼吸光
+                - generic [ref=e584]:
+                  - generic [ref=e586]: 待机
+                  - textbox [ref=e587] [cursor=pointer]: "#1890ff"
+                  - generic [ref=e589] [cursor=pointer]:
+                    - combobox [ref=e591]
+                    - generic [ref=e592]: 常亮
+                - generic [ref=e593]:
+                  - generic [ref=e595]: 故障
+                  - textbox [ref=e596] [cursor=pointer]: "#ff4d4f"
+                  - generic [ref=e598] [cursor=pointer]:
+                    - combobox [ref=e600]
+                    - generic [ref=e601]: 闪烁
+                - button "save 保存状态样式" [ref=e602] [cursor=pointer]:
+                  - img "save" [ref=e603]
+                  - generic [ref=e606]: 保存状态样式
+            - generic [ref=e607]:
+              - generic [ref=e608]: 选中类型 · 各状态预览（机械手）
+              - generic [ref=e611]:
+                - generic [ref=e612]:
+                  - generic [ref=e613]:
+                    - img "robot" [ref=e615]
+                    - generic [ref=e618]: 作业
+                  - generic [ref=e619]:
+                    - img "robot" [ref=e621]
+                    - generic [ref=e624]: 待机
+                  - generic [ref=e625]:
+                    - img "robot" [ref=e627]
+                    - generic [ref=e630]: 故障
+                - table [ref=e633]:
+                  - rowgroup [ref=e634]:
+                    - row [ref=e635]:
+                      - 'cell "图标名 : RobotOutlined" [ref=e636]':
+                        - generic [ref=e637]:
+                          - generic [ref=e638]: "图标名 :"
+                          - generic [ref=e639]: RobotOutlined
+                      - 'cell "类型 : 机械手" [ref=e640]':
+                        - generic [ref=e641]:
+                          - generic [ref=e642]: "类型 :"
+                          - generic [ref=e643]: 机械手
+                      - 'cell "维护时间 : 2026-03-01 10:00" [ref=e644]':
+                        - generic [ref=e645]:
+                          - generic [ref=e646]: "维护时间 :"
+                          - generic [ref=e647]: 2026-03-01 10:00
+                - button "查看引用" [ref=e650] [cursor=pointer]
+  - dialog "新增节点类型" [ref=e653]:
+    - document:
+      - generic [ref=e654]:
+        - button "Close" [ref=e655] [cursor=pointer]:
+          - img "close" [ref=e657]
+        - generic [ref=e660]: 新增节点类型
+        - generic [ref=e663]:
+          - generic [ref=e665]:
+            - generic "类型名称" [ref=e667]: "* 类型名称 :"
+            - textbox "如：机械手 / 人工工位" [ref=e671]
+          - generic [ref=e673]:
+            - generic "类型编码" [ref=e675]: "* 类型编码 :"
+            - textbox "如：robot（英文，全局唯一）" [ref=e679]
+          - generic [ref=e681]:
+            - generic "排序" [ref=e683]: "排序 :"
+            - generic [ref=e687]:
+              - generic [ref=e688]:
+                - button "Increase Value" [ref=e689] [cursor=pointer]:
+                  - img "up" [ref=e690]
+                - button "Decrease Value" [ref=e693] [cursor=pointer]:
+                  - img "down" [ref=e694]
+              - spinbutton [ref=e698]: "16"
+          - generic [ref=e700]:
+            - generic "节点图标" [ref=e702]: "* 节点图标 :"
+            - generic [ref=e706]:
+              - generic [ref=e707] [cursor=pointer]: 点击选择图标
+              - button [ref=e709] [cursor=pointer]:
+                - img "appstore" [ref=e710]
+        - generic [ref=e713]:
+          - button "取 消" [ref=e714] [cursor=pointer]
+          - button "保 存" [ref=e716] [cursor=pointer]

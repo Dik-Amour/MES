@@ -1,0 +1,295 @@
+- generic [ref=e3]:
+  - complementary [ref=e102]:
+    - generic [ref=e103]:
+      - generic [ref=e104]:
+        - img "dashboard" [ref=e106]
+        - generic [ref=e109]: MES系统
+      - menu [ref=e110]:
+        - menuitem [ref=e111] [cursor=pointer]:
+          - generic [ref=e112]:
+            - img "home" [ref=e113]
+            - text: 首页
+        - generic [ref=e116] [cursor=pointer]:
+          - img "calendar" [ref=e117]
+          - generic [ref=e120]: 清理计划
+        - generic [ref=e121] [cursor=pointer]:
+          - img "tool" [ref=e122]
+          - generic [ref=e125]: 清理生产记录
+        - generic [ref=e126] [cursor=pointer]:
+          - img "inbox" [ref=e127]
+          - generic [ref=e130]: 在制品管理
+        - generic [ref=e131] [cursor=pointer]:
+          - img "fund" [ref=e132]
+          - generic [ref=e135]: 寒亭可视化
+        - generic [ref=e136] [cursor=pointer]:
+          - img "fund" [ref=e137]
+          - generic [ref=e140]: 滨海可视化
+        - generic [ref=e141] [cursor=pointer]:
+          - img "desktop" [ref=e142]
+          - generic [ref=e145]: 大屏组态管理
+        - list [ref=e146]:
+          - menuitem "大屏配置" [ref=e147] [cursor=pointer]
+          - menuitem "设备绑定" [ref=e149] [cursor=pointer]
+          - menuitem "图标管理" [ref=e151] [cursor=pointer]
+        - generic [ref=e153] [cursor=pointer]:
+          - img "database" [ref=e154]
+          - generic [ref=e157]: 大屏指标数据管理
+        - generic [ref=e158] [cursor=pointer]:
+          - img "alert" [ref=e159]
+          - generic [ref=e162]: 安灯异常管理
+        - generic [ref=e163] [cursor=pointer]:
+          - img "bar-chart" [ref=e164]
+          - generic [ref=e167]: 生产报表
+        - generic [ref=e168] [cursor=pointer]:
+          - img "mobile" [ref=e169]
+          - generic [ref=e172]: PDA操作
+        - generic [ref=e173] [cursor=pointer]:
+          - img "tool" [ref=e174]
+          - generic [ref=e177]: 制芯计划
+        - generic [ref=e178] [cursor=pointer]:
+          - img "inbox" [ref=e179]
+          - generic [ref=e182]: 制芯生产管理
+        - generic [ref=e183] [cursor=pointer]:
+          - img "safety" [ref=e184]
+          - generic [ref=e188]: 现场管理
+        - generic [ref=e189] [cursor=pointer]:
+          - img "tool" [ref=e190]
+          - generic [ref=e193]: 工艺管理
+        - generic [ref=e194] [cursor=pointer]:
+          - img "tool" [ref=e195]
+          - generic [ref=e198]: 工装管理
+        - generic [ref=e199] [cursor=pointer]:
+          - img "user" [ref=e200]
+          - generic [ref=e203]: 用户管理
+        - generic [ref=e204] [cursor=pointer]:
+          - img "setting" [ref=e205]
+          - generic [ref=e208]: 系统管理
+  - generic [ref=e209]:
+    - generic [ref=e210]:
+      - button [ref=e212] [cursor=pointer]:
+        - img "menu-fold" [ref=e213]
+      - generic [ref=e217]:
+        - button [ref=e219] [cursor=pointer]:
+          - img "bulb" [ref=e220]
+        - generic [ref=e224] [cursor=pointer]:
+          - img "user" [ref=e227]
+          - generic [ref=e230]: admin
+    - main [ref=e231]:
+      - navigation [ref=e232]:
+        - list [ref=e233]:
+          - listitem [ref=e234]:
+            - link [ref=e236] [cursor=pointer]:
+              - /url: "#/"
+              - img "home" [ref=e237]
+              - text: 首页
+            - text: /
+          - listitem [ref=e240]:
+            - link [ref=e242] [cursor=pointer]:
+              - /url: "#/screen-config"
+              - img "inbox" [ref=e243]
+              - text: 大屏组态管理
+      - generic [ref=e246]:
+        - generic [ref=e247]: 查询条件
+        - generic [ref=e248]:
+          - generic [ref=e249]: 所属组织
+          - generic [ref=e251]:
+            - combobox [ref=e253]
+            - generic "寒亭材料成型中心" [ref=e254]
+      - generic [ref=e1308]:
+        - generic [ref=e1530]:
+          - generic [ref=e1531]:
+            - button "arrow-left 返回列表" [ref=e1533] [cursor=pointer]:
+              - img "arrow-left" [ref=e1534]
+              - generic [ref=e1537]: 返回列表
+            - separator [ref=e1539]
+            - button "select 选择" [ref=e1541] [cursor=pointer]:
+              - img "select" [ref=e1542]
+              - generic [ref=e1545]: 选择
+            - button "plus 添加节点" [ref=e1547] [cursor=pointer]:
+              - img "plus" [ref=e1548]
+              - generic [ref=e1552]: 添加节点
+            - button "share-alt 连线" [ref=e1554] [cursor=pointer]:
+              - img "share-alt" [ref=e1555]
+              - generic [ref=e1558]: 连线
+            - separator [ref=e1560]
+            - button "undo 撤销" [disabled] [ref=e1562]:
+              - img "undo" [ref=e1563]
+              - generic [ref=e1566]: 撤销
+            - button "redo 重做" [disabled] [ref=e1568]:
+              - img "redo" [ref=e1569]
+              - generic [ref=e1572]: 重做
+            - separator [ref=e1574]
+            - generic [ref=e1576] [cursor=pointer]:
+              - checkbox "网格" [checked] [ref=e1578]
+              - generic [ref=e1580]: 网格
+            - generic [ref=e1582] [cursor=pointer]:
+              - checkbox "吸附" [checked] [ref=e1584]
+              - generic [ref=e1586]: 吸附
+            - separator [ref=e1588]
+            - button [ref=e1590] [cursor=pointer]:
+              - img "minus" [ref=e1591]
+            - generic [ref=e1594]: 23%
+            - button [ref=e1597] [cursor=pointer]:
+              - img "plus" [ref=e1598]
+            - button "适 应" [ref=e1603] [cursor=pointer]
+            - separator [ref=e1606]
+            - button "eye 预览" [ref=e1608] [cursor=pointer]:
+              - img "eye" [ref=e1609]
+              - generic [ref=e1612]: 预览
+            - button "send 发布" [ref=e1614] [cursor=pointer]:
+              - img "send" [ref=e1615]
+              - generic [ref=e1618]: 发布
+            - button "save 保存" [ref=e1620] [cursor=pointer]:
+              - img "save" [ref=e1621]
+              - generic [ref=e1624]: 保存
+          - generic [ref=e1625]:
+            - generic [ref=e1626]: 造型三线
+            - generic [ref=e1627]: SCREEN-LINE3
+            - generic [ref=e1628]: 设计分辨率 1920×1080 · 原点左上 · 单位 px
+        - generic [ref=e1629]:
+          - generic [ref=e1631]:
+            - tablist [ref=e1632]:
+              - generic [ref=e1634]:
+                - tab "节点 (10)" [selected] [ref=e1636] [cursor=pointer]
+                - tab "连线 (9)" [ref=e1638] [cursor=pointer]
+            - tabpanel "节点 (10)" [ref=e1641]:
+              - generic [ref=e1642] [cursor=pointer]:
+                - generic [ref=e1643]:
+                  - generic [ref=e1644]: 上料机械手
+                  - generic [ref=e1645]: node_001
+                - generic [ref=e1646]: 已绑
+              - generic [ref=e1647] [cursor=pointer]:
+                - generic [ref=e1648]:
+                  - generic [ref=e1649]: 1号造型机
+                  - generic [ref=e1650]: node_002
+                - generic [ref=e1651]: 已绑
+              - generic [ref=e1652] [cursor=pointer]:
+                - generic [ref=e1653]:
+                  - generic [ref=e1654]: 熔炼炉
+                  - generic [ref=e1655]: node_003
+                - generic [ref=e1656]: 已绑
+              - generic [ref=e1657] [cursor=pointer]:
+                - generic [ref=e1658]:
+                  - generic [ref=e1659]: 1号热处理炉
+                  - generic [ref=e1660]: node_004
+                - generic [ref=e1661]: 已绑
+              - generic [ref=e1662] [cursor=pointer]:
+                - generic [ref=e1663]:
+                  - generic [ref=e1664]: 抛丸工位
+                  - generic [ref=e1665]: node_005
+                - generic [ref=e1666]: 未绑
+              - generic [ref=e1667] [cursor=pointer]:
+                - generic [ref=e1668]:
+                  - generic [ref=e1669]: 1号磨床
+                  - generic [ref=e1670]: node_006
+                - generic [ref=e1671]: 已绑
+              - generic [ref=e1672] [cursor=pointer]:
+                - generic [ref=e1673]:
+                  - generic [ref=e1674]: 终检检测台
+                  - generic [ref=e1675]: node_007
+                - generic [ref=e1676]: 已绑
+              - generic [ref=e1677] [cursor=pointer]:
+                - generic [ref=e1678]:
+                  - generic [ref=e1679]: 下料机械手
+                  - generic [ref=e1680]: node_008
+                - generic [ref=e1681]: 已绑
+              - generic [ref=e1682] [cursor=pointer]:
+                - generic [ref=e1683]:
+                  - generic [ref=e1684]: AGV转运
+                  - generic [ref=e1685]: node_009
+                - generic [ref=e1686]: 已绑
+              - generic [ref=e1687] [cursor=pointer]:
+                - generic [ref=e1688]:
+                  - generic [ref=e1689]: 主输送线
+                  - generic [ref=e1690]: node_010
+                - generic [ref=e1691]: 未绑
+          - generic [ref=e1694]:
+            - generic [ref=e1695]:
+              - generic:
+                - img "picture"
+                - generic: 底图：line_3_bg.svg
+            - generic [ref=e1696]:
+              - generic [ref=e1698]: 机
+              - generic [ref=e1699]:
+                - generic [ref=e1700]: 上料机械手
+                - generic [ref=e1701]: EQ-ROBOT-001
+            - generic [ref=e1702]:
+              - generic [ref=e1704]: 造
+              - generic [ref=e1705]:
+                - generic [ref=e1706]: 1号造型机
+                - generic [ref=e1707]: EQ-MOLD-001
+            - generic [ref=e1708]:
+              - generic [ref=e1710]: 熔
+              - generic [ref=e1711]:
+                - generic [ref=e1712]: 熔炼炉
+                - generic [ref=e1713]: EQ-FURN-001
+            - generic [ref=e1714]:
+              - generic [ref=e1716]: 热
+              - generic [ref=e1717]:
+                - generic [ref=e1718]: 1号热处理炉
+                - generic [ref=e1719]: EQ-HEAT-001
+            - generic [ref=e1720]:
+              - generic [ref=e1722]: 抛
+              - generic [ref=e1723]:
+                - generic [ref=e1724]: 抛丸工位
+                - generic [ref=e1725]: 未绑定
+            - generic [ref=e1726]:
+              - generic [ref=e1728]: 磨
+              - generic [ref=e1729]:
+                - generic [ref=e1730]: 1号磨床
+                - generic [ref=e1731]: EQ-GRIND-001
+            - generic [ref=e1732]:
+              - generic [ref=e1734]: 检
+              - generic [ref=e1735]:
+                - generic [ref=e1736]: 终检检测台
+                - generic [ref=e1737]: EQ-INSP-001
+            - generic [ref=e1738]:
+              - generic [ref=e1740]: 机
+              - generic [ref=e1741]:
+                - generic [ref=e1742]: 下料机械手
+                - generic [ref=e1743]: EQ-ROBOT-002
+            - generic [ref=e1744]:
+              - generic [ref=e1746]: A
+              - generic [ref=e1747]:
+                - generic [ref=e1748]: AGV转运
+                - generic [ref=e1749]: AGV-001
+            - generic [ref=e1750]:
+              - generic [ref=e1752]: 输
+              - generic [ref=e1753]:
+                - generic [ref=e1754]: 主输送线
+                - generic [ref=e1755]: 未绑定
+          - generic [ref=e1756]:
+            - generic [ref=e1757]: 大屏属性
+            - generic [ref=e1758]:
+              - generic [ref=e1760]:
+                - generic "大屏名称" [ref=e1762]
+                - textbox [ref=e1766]: 造型三线
+              - generic [ref=e1768]:
+                - generic "大屏编码" [ref=e1770]
+                - textbox [ref=e1774]: SCREEN-LINE3
+              - generic [ref=e1776]:
+                - generic "设计分辨率" [ref=e1778]
+                - generic [ref=e1782]:
+                  - generic [ref=e1784]:
+                    - generic [ref=e1785]:
+                      - button "Increase Value" [ref=e1786] [cursor=pointer]:
+                        - img "up" [ref=e1787]
+                      - button "Decrease Value" [ref=e1790] [cursor=pointer]:
+                        - img "down" [ref=e1791]
+                    - spinbutton [ref=e1795]: "1920"
+                  - generic [ref=e1796]: ×
+                  - generic [ref=e1798]:
+                    - generic [ref=e1799]:
+                      - button "Increase Value" [ref=e1800] [cursor=pointer]:
+                        - img "up" [ref=e1801]
+                      - button "Decrease Value" [ref=e1804] [cursor=pointer]:
+                        - img "down" [ref=e1805]
+                    - spinbutton [ref=e1809]: "1080"
+              - generic [ref=e1811]:
+                - generic "底图文件" [ref=e1813]
+                - textbox "如 line_3_bg.svg" [ref=e1817]: line_3_bg.svg
+              - generic [ref=e1819]:
+                - generic "坐标约定" [ref=e1821]
+                - alert [ref=e1825]:
+                  - img "info-circle" [ref=e1826]
+                  - generic [ref=e1829]: 原点=底图左上角(0,0)，X右Y下，单位px，按设计分辨率存储，前端等比缩放渲染。

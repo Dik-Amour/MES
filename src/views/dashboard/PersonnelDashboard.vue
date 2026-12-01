@@ -54,9 +54,20 @@
       <!-- 第二行 -->
       <div class="chart-card">
         <div class="chart-header">
-          <span class="chart-title">技术支持人员/梯队建设统计</span>
+          <span class="chart-title">人才梯队分析</span>
+          <div class="mini-tabs">
+            <button
+              :class="{ active: talentTab === 'support' }"
+              @click="switchTalentTab('support')"
+            >技术支持</button>
+            <button
+              :class="{ active: talentTab === 'echelon' }"
+              @click="switchTalentTab('echelon')"
+            >梯队建设</button>
+          </div>
         </div>
-        <div ref="skillChartRef" class="chart-body donut-lg"></div>
+        <div v-show="talentTab === 'support'" ref="supportChartRef" class="chart-body donut-lg"></div>
+        <div v-show="talentTab === 'echelon'" ref="echelonChartRef" class="chart-body donut-lg"></div>
       </div>
 
       <div class="chart-card">
@@ -70,24 +81,32 @@
         <div class="chart-header">
           <span class="chart-title">班组排班明细</span>
         </div>
-        <div class="table-wrapper schedule-table-wrap">
-          <table class="schedule-table">
-            <thead>
-              <tr>
-                <th>产线</th><th>班组</th><th>子班组</th><th>人数</th><th>已排班</th><th>利用率</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="r in scheduleRows" :key="r.id">
-                <td>{{ r.line }}</td>
-                <td>{{ r.group }}</td>
-                <td>{{ r.subGroup }}</td>
-                <td>{{ r.people }}</td>
-                <td>{{ r.scheduled }}</td>
-                <td>{{ r.usage }}</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="schedule-table-wrap schedule-autoscroll">
+          <div class="schedule-table-head">
+            <table class="schedule-table">
+              <thead>
+                <tr>
+                  <th>产线</th><th>班组</th><th>子班组</th><th>人数</th><th>已排班</th><th>利用率</th>
+                </tr>
+              </thead>
+            </table>
+          </div>
+          <div class="schedule-table-viewport">
+            <div class="schedule-table-track">
+              <table class="schedule-table">
+                <tbody>
+                  <tr v-for="r in scheduleScrollRows" :key="`${r.id}-${r._copy}`">
+                    <td>{{ r.line }}</td>
+                    <td>{{ r.group }}</td>
+                    <td>{{ r.subGroup }}</td>
+                    <td>{{ r.people }}</td>
+                    <td>{{ r.scheduled }}</td>
+                    <td>{{ r.usage }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -104,12 +123,16 @@ const categoryChartRef = ref<HTMLElement>()
 const deptChartRef = ref<HTMLElement>()
 const genderAgeChartRef = ref<HTMLElement>()
 const educationChartRef = ref<HTMLElement>()
-const skillChartRef = ref<HTMLElement>()
+const supportChartRef = ref<HTMLElement>()
+const echelonChartRef = ref<HTMLElement>()
 const levelChartRef = ref<HTMLElement>()
 const charts: Record<string, echarts.ECharts> = {}
 
 /** 人员结构分析：年龄性别 / 学历政治面貌 */
 const structureTab = ref<'gender' | 'edu'>('gender')
+
+/** 人才梯队分析：技术支持 / 梯队建设 */
+const talentTab = ref<'support' | 'echelon'>('support')
 
 // ========== 状态 ==========
 /** 人员信息指标：两行独立卡片（6×2，标签在上、数值在下，占比作副文案） */
@@ -141,6 +164,12 @@ const scheduleRows = [
   { id: 10, line: '熔炼二线', group: '熔炼班', subGroup: '乙班', people: 24, scheduled: 21, usage: '87.5%' },
   { id: 11, line: '清理一线', group: '大件清理班', subGroup: '甲班', people: 52, scheduled: 46, usage: '88.5%' },
   { id: 12, line: '清理二线', group: '细清班', subGroup: '乙班', people: 38, scheduled: 34, usage: '89.5%' }
+]
+
+/** 无缝自动滚动：数据复制两份，动画位移 50% */
+const scheduleScrollRows = [
+  ...scheduleRows.map(r => ({ ...r, _copy: 0 })),
+  ...scheduleRows.map(r => ({ ...r, _copy: 1 }))
 ]
 
 // ========== 通用配置 ==========
@@ -302,40 +331,53 @@ function renderEducation() {
   }, { notMerge: true })
 }
 
-// 技术支持人员/梯队建设（双环形图 + 下方图例）
-const skillLeft = [
+// 人才梯队分析 - 技术支持（技能等级环形）
+const supportData = [
   { name: '初级工', value: 167, color: '#4472c4' },
   { name: '中级工', value: 130, color: '#3ba8a0' },
   { name: '高级工', value: 0, color: '#70ad47' },
   { name: '技师', value: 209, color: '#ffc000' },
   { name: '高级技师', value: 154, color: '#ed7d31' }
 ]
-const skillRight = [
+// 人才梯队分析 - 梯队建设（人才荣誉环形）
+const echelonData = [
   { name: '山东省技术能手', value: 145, color: '#4472c4' },
   { name: '齐鲁首席', value: 101, color: '#3ba8a0' },
   { name: '泰山领军', value: 50, color: '#70ad47' }
 ]
-function renderSkill() {
-  const mkPie = (data: any[], cx: string) => ({
-    type: 'pie', radius: ['42%', '65%'], center: [cx, '48%'],
-    data: data.filter(d => d.value > 0).map(d => ({ name: d.name, value: d.value, itemStyle: { color: d.color } })),
-    label: { show: true, color: '#999', fontSize: 9, formatter: (p: any) => `${p.name}\n${p.value}` },
-    labelLine: { length: 5, length2: 5 }
-  })
-  charts.skill?.setOption({
+
+function renderDonut(key: string, data: typeof supportData) {
+  charts[key]?.setOption({
     tooltip: { trigger: 'item', formatter: '{b}: {c}' },
-    legend: [
-      {
-        data: skillLeft.filter(d => d.value > 0).map(d => d.name), bottom: 0, left: 10,
-        textStyle: { color: '#666', fontSize: 10 }, itemWidth: 12, itemHeight: 8
-      },
-      {
-        data: skillRight.filter(d => d.value > 0).map(d => d.name), bottom: 0, right: 10,
-        textStyle: { color: '#666', fontSize: 10 }, itemWidth: 12, itemHeight: 8
-      }
-    ],
-    series: [mkPie(skillLeft, '26%'), mkPie(skillRight, '74%')]
+    legend: {
+      data: data.filter(d => d.value > 0).map(d => d.name),
+      bottom: 0,
+      left: 'center',
+      textStyle: { color: '#666', fontSize: 10 },
+      itemWidth: 12,
+      itemHeight: 8
+    },
+    series: [{
+      type: 'pie',
+      radius: ['42%', '65%'],
+      center: ['50%', '46%'],
+      data: data.filter(d => d.value > 0).map(d => ({
+        name: d.name,
+        value: d.value,
+        itemStyle: { color: d.color }
+      })),
+      label: { show: true, color: '#999', fontSize: 9, formatter: (p: any) => `${p.name}\n${p.value}` },
+      labelLine: { length: 5, length2: 5 }
+    }]
   }, { notMerge: true })
+}
+
+function renderSupport() {
+  renderDonut('support', supportData)
+}
+
+function renderEchelon() {
+  renderDonut('echelon', echelonData)
 }
 
 // 人员职级别统计（横向条形图）
@@ -375,7 +417,9 @@ const renderAll = () => {
   renderGenderAge()
   // education 按需初始化（默认 Tab 为年龄性别）
   if (charts.education) renderEducation()
-  renderSkill()
+  renderSupport()
+  // echelon 按需初始化（默认 Tab 为技术支持）
+  if (charts.echelon) renderEchelon()
   renderLevel()
 }
 
@@ -401,6 +445,28 @@ const switchStructureTab = async (tab: 'gender' | 'edu') => {
   requestAnimationFrame(() => handleResize())
 }
 
+/** 切换人才梯队分析 Tab：首次显示时初始化对应图表并 resize */
+const switchTalentTab = async (tab: 'support' | 'echelon') => {
+  talentTab.value = tab
+  await nextTick()
+  if (tab === 'support') {
+    if (!charts.support) {
+      initChart(supportChartRef.value, 'support')
+      renderSupport()
+    } else {
+      charts.support.resize()
+    }
+  } else {
+    if (!charts.echelon) {
+      initChart(echelonChartRef.value, 'echelon')
+      renderEchelon()
+    } else {
+      charts.echelon.resize()
+    }
+  }
+  requestAnimationFrame(() => handleResize())
+}
+
 const handleResize = () => Object.values(charts).forEach(c => c.resize())
 
 onMounted(async () => {
@@ -408,7 +474,7 @@ onMounted(async () => {
   initChart(categoryChartRef.value, 'category')
   initChart(deptChartRef.value, 'dept')
   initChart(genderAgeChartRef.value, 'genderAge')
-  initChart(skillChartRef.value, 'skill')
+  initChart(supportChartRef.value, 'support')
   initChart(levelChartRef.value, 'level')
   renderAll()
   window.addEventListener('resize', handleResize)
@@ -549,13 +615,63 @@ onBeforeUnmount(() => {
   flex: 1 1 auto;
   min-height: 0;
   height: auto;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 固定表头：不透明底，避免表体滚入时透出 */
+.schedule-table-head {
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #fafafa;
+}
+
+.schedule-table-head table,
+.schedule-table-track table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.schedule-table-head thead {
+  display: table-header-group;
+}
+
+/* 表体滚动视口 */
+.schedule-table-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+/* 双份内容轨道：无缝上滚 */
+.schedule-table-track {
+  will-change: transform;
+  animation: schedule-table-scroll 40s linear infinite;
+}
+
+.schedule-autoscroll:hover .schedule-table-track,
+.schedule-autoscroll:focus-within .schedule-table-track {
+  animation-play-state: paused;
+}
+
+@keyframes schedule-table-scroll {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-50%);
+  }
 }
 
 .schedule-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12px;
+  table-layout: fixed;
 }
 
 .schedule-table th,
