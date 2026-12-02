@@ -4,25 +4,14 @@
     <a-card :bordered="false" class="filter-card">
       <div class="filter-row">
         <a-form layout="inline" :model="query">
-          <a-form-item label="类型名称">
+          <a-form-item label="节点类型">
             <a-input
               v-model:value="query.name"
-              placeholder="请输入类型名称"
+              placeholder="请输入节点类型"
               allow-clear
               style="width: 160px"
               @press-enter="handleSearch"
             />
-          </a-form-item>
-          <a-form-item label="类型属性">
-            <a-select
-              v-model:value="query.attr"
-              placeholder="全部"
-              allow-clear
-              style="width: 120px"
-            >
-              <a-select-option value="device">设备</a-select-option>
-              <a-select-option value="station">工位</a-select-option>
-            </a-select>
           </a-form-item>
         </a-form>
         <div class="filter-actions">
@@ -43,19 +32,14 @@
         :pagination="false"
         row-key="id"
         size="middle"
-        :scroll="{ x: 900 }"
+        :scroll="{ x: 1100 }"
       >
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'sort'">
-            {{ (record as DeviceTypeItem).sort }}
+        <template #bodyCell="{ column, record, index }">
+          <template v-if="column.key === 'seq'">
+            {{ index + 1 }}
           </template>
           <template v-else-if="column.key === 'name'">
             <b>{{ (record as DeviceTypeItem).name }}</b>
-          </template>
-          <template v-else-if="column.key === 'attr'">
-            <a-tag :color="typeAttr(record as DeviceTypeItem) === 'station' ? 'blue' : 'green'">
-              {{ typeAttrLabel(record as DeviceTypeItem) }}
-            </a-tag>
           </template>
           <template v-else-if="column.key === 'icon'">
             <div class="icon-cell">
@@ -68,6 +52,17 @@
               </div>
               <span class="icon-name-text">{{ iconOf((record as DeviceTypeItem).code)?.iconName || '—' }}</span>
             </div>
+          </template>
+          <template v-else-if="column.key === 'refCount'">
+            <a-tag :color="countTypeRefs((record as DeviceTypeItem).code) ? 'blue' : 'default'">
+              {{ countTypeRefs((record as DeviceTypeItem).code) }}
+            </a-tag>
+          </template>
+          <template v-else-if="column.key === 'createdBy'">
+            {{ (record as DeviceTypeItem).createdBy || '—' }}
+          </template>
+          <template v-else-if="column.key === 'createdAt'">
+            {{ (record as DeviceTypeItem).createdAt || '—' }}
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space :size="4">
@@ -96,20 +91,26 @@
       @ok="saveType"
     >
       <a-form :label-col="{ span: 5 }" :wrapper-col="{ span: 19 }">
-        <a-form-item label="类型名称" required>
-          <a-input v-model:value="typeForm.name" placeholder="如：机械手 / 人工工位" />
+        <a-form-item label="节点类型" required>
+          <a-select
+            v-model:value="typeForm.name"
+            placeholder="请选择节点类型（生产管理字典配置）"
+            allow-clear
+            style="width: 100%"
+            @change="onTypeDictChange"
+          >
+            <a-select-option
+              v-for="d in NODE_TYPE_DICT"
+              :key="d.value"
+              :value="d.label"
+              :disabled="isDictValueUsed(d.value)"
+            >
+              {{ d.label }}
+            </a-select-option>
+          </a-select>
         </a-form-item>
         <a-form-item label="类型编码" required>
-          <a-input v-model:value="typeForm.code" placeholder="如：robot（英文，全局唯一）" :disabled="!!typeForm.id" />
-        </a-form-item>
-        <a-form-item label="排序">
-          <a-input-number v-model:value="typeForm.sort" :min="1" />
-        </a-form-item>
-        <a-form-item label="节点属性" required>
-          <a-select v-model:value="typeForm.attr" style="width: 100%">
-            <a-select-option value="device">设备</a-select-option>
-            <a-select-option value="station">工位</a-select-option>
-          </a-select>
+          <a-input v-model:value="typeForm.code" placeholder="由字典带出，全局唯一" disabled />
         </a-form-item>
         <a-form-item label="节点图标" required>
           <div class="node-icon-field">
@@ -162,27 +163,67 @@
       </div>
     </a-drawer>
 
-    <!-- 引用查询 -->
+    <!-- 引用查询：与大屏管理 / 设备工位配置同口径（子工位绑定） -->
     <a-modal
       v-model:open="referenceVisible"
       :title="`引用查询 · ${referenceTypeName || ''}`"
-      :width="780"
+      :width="1080"
       :footer="null"
     >
       <a-alert v-if="!referenceList.length" type="success" show-icon message="没有节点引用该类型图标，可安全删除。" />
       <a-table
         v-else
         :columns="[
-          { title: '大屏', dataIndex: 'screenName', width: 130 },
-          { title: '节点名称', dataIndex: 'label', width: 150 },
-          { title: '(子)工位/设备编码', dataIndex: 'deviceCode', width: 170 },
-          { title: '子工位/设备名称', dataIndex: 'deviceName' }
+          { title: '大屏', dataIndex: 'screenName', width: 100 },
+          { title: '节点名称', dataIndex: 'label', width: 120 },
+          { title: '绑定状态', key: 'bindState', width: 90 },
+          { title: '产线', key: 'line', width: 90 },
+          { title: '工位 / 子工位', key: 'station', width: 170 },
+          { title: '子工位编号', key: 'stationCode', width: 110 },
+          { title: '是否设备', key: 'isDevice', width: 80 },
+          { title: '设备名称', key: 'deviceName', width: 130 },
+          { title: '设备编号', key: 'deviceCode', width: 130 }
         ]"
         :data-source="referenceList"
         :pagination="false"
         size="small"
         row-key="nodeId"
-      />
+        :scroll="{ x: 1100 }"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'bindState'">
+            <a-tag v-if="record.bindState === 'bound'" color="green">已绑定</a-tag>
+            <a-tag v-else-if="record.bindState === 'error'" color="red">异常</a-tag>
+            <a-tag v-else>未绑定</a-tag>
+          </template>
+          <template v-else-if="column.key === 'line'">
+            {{ record.lineName || '—' }}
+          </template>
+          <template v-else-if="column.key === 'station'">
+            <template v-if="record.stationName">
+              <div>{{ record.stationName }} / {{ record.subStationName }}</div>
+            </template>
+            <span v-else>—</span>
+          </template>
+          <template v-else-if="column.key === 'stationCode'">
+            {{ record.stationCode || '—' }}
+          </template>
+          <template v-else-if="column.key === 'isDevice'">
+            <a-tag v-if="record.isDevice" color="blue">是</a-tag>
+            <a-tag v-else-if="record.stationCode" color="default">否</a-tag>
+            <span v-else>—</span>
+          </template>
+          <template v-else-if="column.key === 'deviceName'">
+            {{ record.isDevice ? (record.deviceName || '—') : '—' }}
+          </template>
+          <template v-else-if="column.key === 'deviceCode'">
+            <span v-if="record.isDevice && record.deviceCode" class="cell-muted">
+              {{ record.deviceCode }}
+            </span>
+            <span v-else>—</span>
+          </template>
+        </template>
+      </a-table>
     </a-modal>
   </div>
 </template>
@@ -202,7 +243,7 @@ import {
   ShoppingCartOutlined, TeamOutlined, UserOutlined, SafetyOutlined
 } from '@ant-design/icons-vue'
 import {
-  DEVICE_TYPES, SCREENS, deviceByCode,
+  DEVICE_TYPES, SCREENS, stationByCode, stationByDeviceCode,
   type DeviceTypeItem, type IconItem
 } from './mockData'
 
@@ -266,50 +307,98 @@ const iconOf = (typeCode: string) => allIcons.value.find(i => i.deviceType === t
 const iconsOf = (typeCode: string) => allIcons.value.filter(i => i.deviceType === typeCode)
 
 // ---------- 节点类型表格 ----------
-const types = ref<DeviceTypeItem[]>(JSON.parse(JSON.stringify(DEVICE_TYPES)))
+const types = ref<DeviceTypeItem[]>(
+  (JSON.parse(JSON.stringify(DEVICE_TYPES)) as DeviceTypeItem[]).map((t, i) => ({
+    ...t,
+    createdBy: ['张工', '李工', '王工'][i % 3],
+    createdAt: `2026-03-${String(1 + (i % 20)).padStart(2, '0')} ${String(8 + (i % 10)).padStart(2, '0')}:${String((i * 7) % 60).padStart(2, '0')}`
+  }))
+)
 const sortedTypes = computed(() => [...types.value].sort((a, b) => a.sort - b.sort))
 
-// 节点属性：优先存的 attr，缺省按编码推断（人工工位=工位）
-const typeAttr = (t: DeviceTypeItem): 'device' | 'station' =>
-  t.attr ?? (t.code === 'manual_station' ? 'station' : 'device')
-
-const typeAttrLabel = (t: DeviceTypeItem) => (typeAttr(t) === 'station' ? '工位' : '设备')
-
 // 搜索
-const query = reactive({ name: '', attr: undefined as string | undefined })
-const applied = reactive({ name: '', attr: undefined as string | undefined })
+const query = reactive({ name: '' })
+const applied = reactive({ name: '' })
 
 const handleSearch = () => {
   applied.name = query.name.trim()
-  applied.attr = query.attr
 }
 const handleReset = () => {
   query.name = ''
-  query.attr = undefined
   handleSearch()
 }
 
 const filteredTypes = computed(() =>
   sortedTypes.value.filter(t => {
     if (applied.name && !t.name.includes(applied.name)) return false
-    if (applied.attr && typeAttr(t) !== applied.attr) return false
     return true
   })
 )
 
 const typeColumns = [
-  { title: '排序', key: 'sort', width: 80 },
-  { title: '类型名称', key: 'name', width: 150 },
+  { title: '序号', key: 'seq', width: 70 },
+  { title: '节点类型', key: 'name', width: 140 },
   { title: '类型编码', dataIndex: 'code', width: 150 },
-  { title: '类型属性', key: 'attr', width: 100 },
-  { title: '节点图标', key: 'icon', width: 220 },
+  { title: '节点图标', key: 'icon', width: 200 },
+  { title: '引用数量', key: 'refCount', width: 90 },
+  { title: '创建人', key: 'createdBy', width: 90 },
+  { title: '创建时间', key: 'createdAt', width: 150 },
   { title: '操作', key: 'action', width: 240 }
 ]
 
 const typeModalVisible = ref(false)
 const iconDrawerVisible = ref(false)
 const typeModalTitle = ref('新增节点类型')
-const typeForm = reactive({ id: '', name: '', code: '', sort: 1, attr: 'device' as 'device' | 'station', iconName: '' })
+const typeForm = reactive({ id: '', name: '', code: '', iconName: '' })
+
+/** 引用数量：与「查看引用」同口径（该类型下的节点数） */
+const countTypeRefs = (typeCode: string) => {
+  let n = 0
+  SCREENS.forEach(s => {
+    s.nodes.forEach(node => {
+      if (node.deviceType === typeCode) n++
+    })
+  })
+  return n
+}
+
+// 生产管理 · 字典配置（节点类型），demo 静态数据
+const NODE_TYPE_DICT = [
+  { label: '机械手', value: 'robot' },
+  { label: '热处理', value: 'heat_treatment' },
+  { label: '磨床', value: 'grinder' },
+  { label: '造型机', value: 'molding' },
+  { label: '制芯机', value: 'core_machine' },
+  { label: '抛丸机', value: 'shot_blast' },
+  { label: '喷粉机', value: 'powder_coating' },
+  { label: '输送线', value: 'conveyor' },
+  { label: 'AGV', value: 'agv' },
+  { label: '检测台', value: 'inspect' },
+  { label: '熔炉', value: 'furnace' },
+  { label: '电柜', value: 'electric_cabinet' },
+  { label: '冷却塔', value: 'cooling' },
+  { label: '人工工位', value: 'manual_station' },
+  { label: '其他', value: 'other' }
+]
+
+/** 字典 value 已被当前列表占用（编辑时锁定原编码；新增时禁选已用） */
+const isDictValueUsed = (value: string) => {
+  // 编辑当前项时允许保持自己的 value
+  if (typeForm.code === value) return false
+  return types.value.some(t => t.code === value)
+}
+
+const onTypeDictChange = (label: string) => {
+  const hit = NODE_TYPE_DICT.find(d => d.label === label)
+  if (!hit) {
+    typeForm.code = ''
+    return
+  }
+  // 编辑时不覆盖原编码；新增时从字典带出
+  if (!typeForm.id) {
+    typeForm.code = hit.value
+  }
+}
 
 const pickIcon = (name: string) => {
   typeForm.iconName = name
@@ -320,14 +409,13 @@ const openTypeModal = (t?: DeviceTypeItem) => {
   typeModalTitle.value = t ? '编辑节点类型' : '新增节点类型'
   if (t) {
     Object.assign(typeForm, {
-      id: t.id, name: t.name, code: t.code, sort: t.sort,
-      attr: typeAttr(t),
+      id: t.id, name: t.name, code: t.code,
       iconName: iconOf(t.code)?.iconName || ''
     })
   } else {
     Object.assign(typeForm, {
-      id: '', name: '', code: '', sort: types.value.length + 1,
-      attr: 'device' as const, iconName: ''
+      id: '', name: '', code: '',
+      iconName: ''
     })
   }
   typeModalVisible.value = true
@@ -336,12 +424,16 @@ const openTypeModal = (t?: DeviceTypeItem) => {
 const saveType = () => {
   const name = typeForm.name.trim()
   const code = typeForm.code.trim()
-  if (!name || !code) {
-    message.warning('请填写名称和编码')
+  if (!name) {
+    message.warning('请选择节点类型（字典）')
+    return
+  }
+  if (!code) {
+    message.warning('类型编码未带出，请选择有效的节点类型')
     return
   }
   if (!typeForm.id && types.value.some(t => t.code === code)) {
-    message.warning('类型编码已存在')
+    message.warning('该节点类型已维护过图标，无需重复新增')
     return
   }
   if (!typeForm.iconName) {
@@ -353,12 +445,15 @@ const saveType = () => {
   if (typeForm.id) {
     const t = types.value.find(x => x.id === typeForm.id)!
     t.name = name
-    t.sort = typeForm.sort
-    t.attr = typeForm.attr
     typeCode = t.code
   } else {
     types.value.push({
-      id: 't_' + Date.now(), code, name, sort: typeForm.sort, attr: typeForm.attr
+      id: 't_' + Date.now(),
+      code,
+      name,
+      sort: types.value.length + 1,
+      createdBy: '当前用户',
+      createdAt: nowStr()
     })
   }
 
@@ -399,15 +494,21 @@ const deleteType = (t: DeviceTypeItem) => {
   })
 }
 
-// ---------- 引用查询（按类型） ----------
+// ---------- 引用查询（按节点类型；绑定信息对齐子工位口径） ----------
 const referenceVisible = ref(false)
 const referenceTypeName = ref('')
 const referenceList = ref<Array<{
   screenName: string
   label: string
   nodeId: string
-  deviceCode?: string
+  bindState: 'bound' | 'unbound' | 'error'
+  stationCode?: string
+  lineName?: string
+  stationName?: string
+  subStationName?: string
+  isDevice?: boolean
   deviceName?: string
+  deviceCode?: string
 }>>([])
 
 const openReference = (t: DeviceTypeItem) => {
@@ -415,16 +516,24 @@ const openReference = (t: DeviceTypeItem) => {
   const list: typeof referenceList.value = []
   SCREENS.forEach(s => {
     s.nodes.forEach(n => {
-      if (n.deviceType === t.code) {
-        const dev = deviceByCode(n.deviceCode)
-        list.push({
-          screenName: s.screenName,
-          label: n.label,
-          nodeId: n.nodeId,
-          deviceCode: n.deviceCode || '—',
-          deviceName: dev?.deviceName || '—'
-        })
-      }
+      if (n.deviceType !== t.code) return
+      const st = stationByCode(n.stationCode) || stationByDeviceCode(n.deviceCode)
+      let bindState: 'bound' | 'unbound' | 'error' = 'unbound'
+      if (n.stationCode && st) bindState = 'bound'
+      else if (n.stationCode && !st) bindState = 'error'
+      list.push({
+        screenName: s.screenName,
+        label: n.label,
+        nodeId: n.nodeId,
+        bindState,
+        stationCode: n.stationCode || st?.subStationCode,
+        lineName: st?.lineName,
+        stationName: st?.stationName,
+        subStationName: st?.subStationName,
+        isDevice: st?.isDevice,
+        deviceName: st?.deviceName,
+        deviceCode: st?.deviceCode || n.deviceCode
+      })
     })
   })
   referenceList.value = list
@@ -495,6 +604,11 @@ const nowStr = () => {
   font-size: 12px;
   color: #8c8c8c;
   font-family: monospace;
+}
+
+.cell-muted {
+  font-size: 12px;
+  color: #8c8c8c;
 }
 
 /* 节点图标：输入框样式 + 右侧按钮 */

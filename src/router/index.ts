@@ -248,12 +248,6 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/dashboard/PlantVirtualLine.vue'),
     meta: { requiresAuth: true }
   },
-  {
-    path: '/dashboard/plant-virtual-kw',
-    name: 'PlantVirtualKw',
-    component: () => import('@/views/dashboard/PlantVirtualKw.vue'),
-    meta: { requiresAuth: true }
-  },
   // 滨海可视化（移植自潍柴可视化项目的 Vue 大屏页面）
   {
     path: '/binhai-dashboard/production-ops',

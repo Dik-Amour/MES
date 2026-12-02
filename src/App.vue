@@ -96,7 +96,6 @@
             <a-menu-item key="/dashboard/safety">安环</a-menu-item>
             <a-menu-item key="/dashboard/virtual-line">设备弹框可视化</a-menu-item>
             <a-menu-item key="/dashboard/plant-virtual-line">厂区虚拟产线可视化大屏</a-menu-item>
-            <a-menu-item key="/dashboard/plant-virtual-kw">造型三线KW可视化</a-menu-item>
           </a-sub-menu>
 
           <a-sub-menu key="binhai-visualization">

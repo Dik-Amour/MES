@@ -116,7 +116,6 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
     '/dashboard/plant': { title: '首页', path: '/dashboard/plant', icon: InboxOutlined },
     '/dashboard/virtual-line': { title: '设备弹框可视化', path: '/dashboard/virtual-line', icon: InboxOutlined },
     '/dashboard/plant-virtual-line': { title: '厂区虚拟产线可视化大屏', path: '/dashboard/plant-virtual-line', icon: InboxOutlined },
-    '/dashboard/plant-virtual-kw': { title: '造型三线KW可视化', path: '/dashboard/plant-virtual-kw', icon: InboxOutlined },
     // 现场管理路径
     '/site': { title: '现场管理', path: '/site/safety-inspection', icon: CalendarOutlined },
     '/site/safety-inspection': { title: '安全巡检', path: '/site/safety-inspection', icon: CalendarOutlined },

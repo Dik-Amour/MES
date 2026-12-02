@@ -72,7 +72,11 @@ export interface DeviceTypeItem {
   code: string
   name: string
   sort: number
-  /** 节点属性：设备 / 工位（缺省时按 code 推断） */
+  /** 创建人 */
+  createdBy?: string
+  /** 创建时间 */
+  createdAt?: string
+  /** 节点属性：设备 / 工位（缺省时按 code 推断，页面已不再展示） */
   attr?: 'device' | 'station'
 }
 

@@ -3,8 +3,8 @@
     <!-- 映射规则表 -->
     <a-card :bordered="false" class="panel-card">
       <div class="table-toolbar">
-        <a-button size="small" @click="addStatusRow"><PlusOutlined /> 新增状态</a-button>
-        <a-button type="primary" size="small" @click="saveStatusStyles">
+        <a-button type="primary" @click="addStatusRow"><PlusOutlined /> 新增状态</a-button>
+        <a-button type="primary" @click="saveStatusStyles">
           <SaveOutlined /> 保存
         </a-button>
       </div>

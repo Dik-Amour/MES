@@ -12,7 +12,6 @@
         v-for="n in lineNavs"
         :key="n"
         class="nav-btn"
-        @click="goLine(n)"
       >{{ n }}</button>
     </div>
 
@@ -23,11 +22,8 @@
 
 <script setup lang="ts">
 import flowImg from '@/assets/image/材料成型工序工位图260228.jpg'
-import { useRouter } from 'vue-router'
 
-const router = useRouter()
-
-// 八个产线跳转按钮（目标页面待创建）
+// 八个产线导航按钮（目标页面待创建）
 const lineNavs = [
   '造型一线大件',
   '造型一线中件',
@@ -38,12 +34,6 @@ const lineNavs = [
   '造型四线中件',
   '造型四线大件'
 ]
-
-const goLine = (line: string) => {
-  if (line === '造型三线KW') {
-    router.push('/dashboard/plant-virtual-kw')
-  }
-}
 </script>
 
 <style scoped>

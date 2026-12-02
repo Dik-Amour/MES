@@ -27,7 +27,6 @@
         <a-space :size="8">
           <a-button type="primary" @click="handleAddScreen"><PlusOutlined /> 新增大屏</a-button>
         </a-space>
-        <span class="tip-text">操作顺序：图标管理维护图标 → 本页拖节点连线 → 设备绑定绑 MES 设备 → 预览发布</span>
       </a-card>
 
       <a-card :bordered="false" class="table-card">
@@ -266,7 +265,7 @@
                 <div class="node-icon-field">
                   <div class="icon-pick-input" @click="openMapDrawer('canvas')">
                     <span v-if="current!.background" class="pick-name">{{ current!.background }}</span>
-                    <span v-else class="pick-placeholder">点击选择地图文件</span>
+                    <span v-else class="pick-placeholder">点击选择底图文件</span>
                   </div>
                   <a-button
                     type="primary"
@@ -571,11 +570,11 @@
         <a-form-item label="大屏编码" required>
           <a-input v-model:value="screenForm.code" placeholder="如：SCREEN-LINE3" />
         </a-form-item>
-        <a-form-item label="选择地图文件">
+        <a-form-item label="底图文件">
           <div class="node-icon-field">
             <div class="icon-pick-input" @click="openMapDrawer('form')">
               <span v-if="screenForm.background" class="pick-name">{{ screenForm.background }}</span>
-              <span v-else class="pick-placeholder">点击选择地图文件</span>
+              <span v-else class="pick-placeholder">点击选择底图文件</span>
             </div>
             <a-button
               type="primary"
@@ -596,10 +595,10 @@
       </a-form>
     </a-modal>
 
-    <!-- 地图文件抽屉 -->
+    <!-- 底图文件抽屉 -->
     <a-drawer
       v-model:open="mapDrawerVisible"
-      title="选择地图文件（系统内置）"
+      title="选择底图文件（系统内置）"
       :width="420"
       placement="right"
     >
@@ -1358,12 +1357,6 @@ onBeforeUnmount(() => {
   gap: 12px;
 }
 
-.tip-text {
-  margin-left: 16px;
-  color: #8c8c8c;
-  font-size: 12px;
-}
-
 .action-card,
 .filter-card,
 .table-card {
@@ -1867,20 +1860,26 @@ onBeforeUnmount(() => {
 .preview-fs-header {
   height: 44px;
   flex-shrink: 0;
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   padding: 0 16px;
   background: rgba(0, 0, 0, 0.35);
   color: #fff;
 }
 
 .preview-fs-title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
+  text-align: center;
 }
 
 .preview-fs-close {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
   color: rgba(255, 255, 255, 0.85) !important;
 }
 
