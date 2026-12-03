@@ -197,13 +197,21 @@ const scheduleRows: ScheduleRow[] = [
 
 const outputTrendMonths = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
-/** 人均出产吨位：2025 / 2026 两条折线（吨/人） */
-const outputTrendSeries = [
-  { name: '2025', color: '#20cfff', data: [52, 54, 56, 55, 58, 60, 59, 61, 60, 62, 63, 64] },
-  { name: '2026', color: '#4ee6a6', data: [56, 58, 60, 59, 62, 64, 63, 65, 64, 66, 67, 68] }
-]
+/** 人均出产吨位：今年 / 去年单折线（吨/人） */
+type OutputTrendPeriod = 'current' | 'last'
 
-const outputPerCapita = '68.0'
+const outputTrendByPeriod: Record<OutputTrendPeriod, number[]> = {
+  current: [56, 58, 60, 59, 62, 64, 63, 65, 64, 66, 67, 68],
+  last: [52, 54, 56, 55, 58, 60, 59, 61, 60, 62, 63, 64]
+}
+
+const outputPerCapitaByPeriod: Record<OutputTrendPeriod, string> = {
+  current: '68.0',
+  last: '64.0'
+}
+
+const outputTrendPeriod = ref<OutputTrendPeriod>('current')
+const outputPerCapita = computed(() => outputPerCapitaByPeriod[outputTrendPeriod.value])
 
 /* 人员技能分析 */
 type SkillPanelTab = 'skill' | 'person'
@@ -416,8 +424,11 @@ function createAppointmentOption(): EChartsOption {
   } as EChartsOption
 }
 
-/** 人均出产吨位：2025 / 2026 双折线，横轴 1–12 月 */
-function createOutputTrendOption(): EChartsOption {
+/** 人均出产吨位：今年 / 去年单折线，横轴 1–12 月，无图例（由 Tab 切换） */
+function createOutputTrendOption(period: OutputTrendPeriod): EChartsOption {
+  const color = period === 'current' ? '#20cfff' : '#4ee6a6'
+  const yearLabel = period === 'current' ? '今年' : '去年'
+  const data = outputTrendByPeriod[period]
   return {
     tooltip: {
       ...tooltipBase,
@@ -425,26 +436,16 @@ function createOutputTrendOption(): EChartsOption {
       formatter: (params: any) => {
         const list = Array.isArray(params) ? params : [params]
         if (!list.length) return ''
-        let body = ''
-        list.forEach((item: any) => {
-          body += `${item.marker}${item.seriesName}: ${item.value} 吨/人<br/>`
-        })
-        return `${list[0].axisValue}<br/>${body}`
+        const item = list[0]
+        return `${item.axisValue}<br/>${item.marker}${yearLabel}: ${item.value} 吨/人`
       }
     },
-    legend: {
-      data: outputTrendSeries.map((item) => item.name),
-      textStyle: { color: '#a9c9d4', fontSize: 11 },
-      top: 0,
-      left: 'center',
-      itemWidth: 14,
-      itemHeight: 8
-    },
+    legend: { show: false },
     grid: {
       left: 44,
       right: 16,
       bottom: 28,
-      top: 36,
+      top: 24,
       containLabel: true
     },
     xAxis: {
@@ -458,29 +459,31 @@ function createOutputTrendOption(): EChartsOption {
       name: '吨/人',
       nameTextStyle: { color: '#a9c9d4', fontSize: 11 }
     },
-    series: outputTrendSeries.map((item) => ({
-      name: item.name,
-      type: 'line',
-      smooth: true,
-      symbol: 'circle',
-      symbolSize: 5,
-      data: item.data,
-      lineStyle: { width: 2.5, color: item.color },
-      itemStyle: { color: item.color, borderColor: '#061821', borderWidth: 2 },
-      areaStyle: {
-        color: {
-          type: 'linear',
-          x: 0,
-          y: 0,
-          x2: 0,
-          y2: 1,
-          colorStops: [
-            { offset: 0, color: `${item.color}40` },
-            { offset: 1, color: `${item.color}08` }
-          ]
+    series: [
+      {
+        name: yearLabel,
+        type: 'line',
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 5,
+        data,
+        lineStyle: { width: 2.5, color },
+        itemStyle: { color, borderColor: '#061821', borderWidth: 2 },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: `${color}40` },
+              { offset: 1, color: `${color}08` }
+            ]
+          }
         }
       }
-    }))
+    ]
   } as EChartsOption
 }
 
@@ -777,7 +780,7 @@ const utilizationOption = computed(() => createUtilizationOption(utilizationScop
 
 const appointmentOption = createAppointmentOption()
 const positionAnalysisOption = createPositionAnalysisOption()
-const outputTrendOption = createOutputTrendOption()
+const outputTrendOption = computed(() => createOutputTrendOption(outputTrendPeriod.value))
 const trainingCompletionOption = createTrainingCompletionOption()
 
 </script>
@@ -847,6 +850,22 @@ const trainingCompletionOption = createTrainingCompletionOption()
               </svg>
             </div>
             <h3 class="panel-title">人均出产吨位</h3>
+            <div class="tab-buttons">
+              <button
+                class="tab-button"
+                :class="{ active: outputTrendPeriod === 'current' }"
+                @click="outputTrendPeriod = 'current'"
+              >
+                今年
+              </button>
+              <button
+                class="tab-button"
+                :class="{ active: outputTrendPeriod === 'last' }"
+                @click="outputTrendPeriod = 'last'"
+              >
+                去年
+              </button>
+            </div>
           </div>
           <div class="big-value">
             <div class="big-number">{{ outputPerCapita }}</div>
