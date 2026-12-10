@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 
 import dayjs from 'dayjs'
 
@@ -25,155 +25,170 @@ interface ProductSeries {
   value: number[]
 }
 
-/** 废品率分析：产品系列 × 内废/外废 */
-interface DefectSeriesData {
-  name: string
-  color: string
-  /** 内废率（%），12 个月 */
+/** 年度废品率：近 6 年内废 / 外废 / 综合废品率（各自独立计算，非堆叠） */
+const yearlyDefectYears = Array.from({ length: 6 }, (_, i) => String(dayjs().year() - 5 + i))
+
+interface YearlyDefectPair {
   inner: number[]
-  /** 外废率（%），12 个月 */
   outer: number[]
+  /** 综合废品率：独立口径，不等于内废+外废 */
+  total: number[]
 }
+
+/** 分厂（默认整体） */
+const yearlyDefectFactory: YearlyDefectPair = {
+  inner: [2.1, 2.3, 1.9, 2.0, 1.8, 1.6],
+  outer: [1.4, 1.5, 1.2, 1.3, 1.1, 1.0],
+  total: [2.9, 3.1, 2.7, 2.8, 2.5, 2.3]
+}
+
+/** 系列轮播：大机 / 中速机 / 博杜安 / 重潍柴 */
+const yearlyDefectSeriesList = ['大机', '中速机', '博杜安', '重潍柴'] as const
+const yearlyDefectSeriesMap: Record<string, YearlyDefectPair> = {
+  大机: {
+    inner: [2.4, 2.6, 2.2, 2.3, 2.0, 1.8],
+    outer: [1.6, 1.7, 1.4, 1.5, 1.3, 1.1],
+    total: [3.2, 3.4, 3.0, 3.1, 2.8, 2.6]
+  },
+  中速机: {
+    inner: [2.0, 2.2, 1.8, 1.9, 1.7, 1.5],
+    outer: [1.3, 1.4, 1.1, 1.2, 1.0, 0.9],
+    total: [2.7, 2.9, 2.5, 2.6, 2.4, 2.2]
+  },
+  博杜安: {
+    inner: [2.2, 2.4, 2.0, 2.1, 1.9, 1.7],
+    outer: [1.5, 1.6, 1.3, 1.4, 1.2, 1.0],
+    total: [3.0, 3.2, 2.8, 2.9, 2.7, 2.5]
+  },
+  重潍柴: {
+    inner: [1.9, 2.1, 1.7, 1.8, 1.6, 1.4],
+    outer: [1.2, 1.3, 1.0, 1.1, 0.9, 0.8],
+    total: [2.5, 2.7, 2.3, 2.4, 2.2, 2.0]
+  }
+}
+
+/** 材质轮播已去掉；仅保留分厂 / 系列 */
+
+type YearlyDefectScope = 'factory' | 'series'
 
 const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
-/** 当月（0-based）；横轴只展示 1 月 ~ 当月 */
-const currentMonthIndex = dayjs().month()
-
 /** 顶部质量指标栏（6 项，样式对齐其他大屏 top-indicators） */
 const qualityTopIndicators: { label: string; value: string; unit: string; tone: string }[] = [
-  { label: '铸件综合废品率', value: '2.6', unit: '%', tone: 'output' },
-  { label: '返工返修率', value: '1.8', unit: '%', tone: 'output' },
-  { label: '返修焊补率', value: '3.2', unit: '%', tone: 'output' },
-  { label: '检验一次合格率', value: '96.5', unit: '%', tone: 'inbound' },
+  { label: '综合废品率', value: '2.6', unit: '%', tone: 'output' },
+  { label: '内废率', value: '1.5', unit: '%', tone: 'output' },
+  { label: '外废率', value: '1.1', unit: '%', tone: 'output' },
+  { label: '返修率', value: '1.8', unit: '%', tone: 'output' },
   { label: '生产零公里ppm', value: '28', unit: 'ppm', tone: 'inbound' },
-  { label: '吨均废品损失', value: '147', unit: '元', tone: 'output' }
-]
-
-/** 废品率分析：分厂 + 产品系列，柱内堆叠内废（蓝）/ 外废（橙） */
-const defectAnalysisSeries: DefectSeriesData[] = [
-  {
-    name: '分厂',
-    color: '#20cfff',
-    inner: [2.4, 2.6, 1.8, 1.7, 1.8, 1.5, 1.6, 1.8, 1.6, 0.4, 0.2, 0.1],
-    outer: [1.5, 1.6, 1.0, 1.1, 1.1, 1.0, 1.1, 1.2, 1.1, 0.3, 0.1, 0.1]
-  },
-  {
-    name: '中速机',
-    color: '#4ee6a6',
-    inner: [2.6, 2.8, 1.9, 1.8, 1.9, 1.6, 1.7, 1.9, 1.7, 0.3, 0.2, 0.1],
-    outer: [1.7, 1.7, 1.1, 1.2, 1.2, 1.1, 1.2, 1.3, 1.1, 0.2, 0.1, 0.1]
-  },
-  {
-    name: '重潍柴',
-    color: '#31d7ff',
-    inner: [2.5, 2.6, 2.0, 1.9, 2.0, 1.8, 1.9, 2.0, 1.8, 0.4, 0.2, 0.1],
-    outer: [1.6, 1.7, 1.2, 1.2, 1.3, 1.1, 1.2, 1.4, 1.2, 0.3, 0.1, 0.1]
-  },
-  {
-    name: '大机',
-    color: '#ffd52a',
-    inner: [2.1, 2.3, 1.5, 1.5, 1.6, 1.4, 1.5, 1.6, 1.4, 0.3, 0.2, 0.1],
-    outer: [1.4, 1.5, 0.9, 1.0, 1.1, 0.9, 1.0, 1.1, 1.0, 0.2, 0.1, 0.1]
-  },
-  {
-    name: '博杜安',
-    color: '#9b8cff',
-    inner: [2.3, 2.5, 1.7, 1.7, 1.8, 1.5, 1.6, 1.8, 1.6, 0.4, 0.2, 0.1],
-    outer: [1.5, 1.7, 1.1, 1.2, 1.2, 1.0, 1.1, 1.2, 1.0, 0.3, 0.1, 0.1]
-  }
+  { label: '废品损失总额', value: '147', unit: '万元', tone: 'output' }
 ]
 
 const INNER_COLOR = '#31d7ff'
 const OUTER_COLOR = '#ff9a3c'
+const TOTAL_COLOR = '#4ee6a6'
 
-/** 吨均废品损失：最近三年（动态），默认今年 */
-const currentYear = dayjs().year()
-/** 上个月（0-based month index）；今年只展示到上个月 */
-const lastCompletedMonthIndex = dayjs().subtract(1, 'month').month()
+/** 产线质量分析：熔炼 / 造型 / 清理（废品率、综合返修率） */
+type ProductionQualityMetric = 'defectRate' | 'repairRate'
 
-type DefectLossYear = number
-
-const defectLossYears: DefectLossYear[] = [currentYear, currentYear - 1, currentYear - 2]
-
-/** 按年份确定性 mock 吨均废品损失（元/吨），12 个月 */
-function mockDefectLossYear(year: number): number[] {
-  return months.map((_, index) => {
-    const seed = year * 100 + index * 13 + 7
-    return 118 + ((seed * 17) % 40)
-  })
-}
-
-const defectLossByYear: Record<number, number[]> = {
-  [currentYear]: mockDefectLossYear(currentYear),
-  [currentYear - 1]: mockDefectLossYear(currentYear - 1),
-  [currentYear - 2]: mockDefectLossYear(currentYear - 2)
-}
-
-/** 成品检验分析：三条曲线（返工率 / 内部报废率 / 检验一次合格率），数据源产线固定 */
-
-/** 产线质量分析：熔炼线 / 造型线 / 清理线（废品率、废品损失、返工返修率共用） */
-const productionLines: LineSeries[] = [
-  { name: '熔炼线', color: '#ffd52a', data: [2.8, 2.6, 2.9, 2.7, 2.5, 2.8, 2.6, 2.7, 2.9, 2.8, 2.6, 2.7] },
-  { name: '造型线', color: '#31d7ff', data: [3.2, 3.0, 3.3, 3.1, 2.9, 3.2, 3.0, 3.1, 3.3, 3.2, 3.0, 3.1] },
-  { name: '清理线', color: '#4ee6a6', data: [2.2, 2.0, 2.3, 2.1, 1.9, 2.2, 2.0, 2.1, 2.3, 2.2, 2.0, 2.1] }
+const productionQualityLines: LineSeries[] = [
+  { name: '熔炼', color: '#ffd52a', data: [] },
+  { name: '造型', color: '#31d7ff', data: [] },
+  { name: '清理', color: '#4ee6a6', data: [] }
 ]
 
-/** 废品损失（元/吨） */
-const productionLineLoss: Record<string, number[]> = {
-  熔炼线: [45, 42, 48, 44, 40, 46, 43, 44, 47, 45, 42, 43],
-  造型线: [52, 48, 55, 51, 47, 53, 50, 51, 54, 52, 48, 50],
-  清理线: [32, 30, 35, 31, 28, 33, 30, 31, 34, 32, 30, 31]
+const productionQualityData: Record<ProductionQualityMetric, Record<string, number[]>> = {
+  defectRate: {
+    熔炼: [2.8, 2.6, 2.9, 2.7, 2.5, 2.8, 2.6, 2.7, 2.9, 2.8, 2.6, 2.7],
+    造型: [3.2, 3.0, 3.3, 3.1, 2.9, 3.2, 3.0, 3.1, 3.3, 3.2, 3.0, 3.1],
+    清理: [2.2, 2.0, 2.3, 2.1, 1.9, 2.2, 2.0, 2.1, 2.3, 2.2, 2.0, 2.1]
+  },
+  repairRate: {
+    熔炼: [1.6, 1.5, 1.7, 1.4, 1.3, 1.5, 1.4, 1.3, 1.5, 1.4, 1.3, 1.4],
+    造型: [2.2, 2.0, 2.3, 1.9, 1.8, 2.1, 2.0, 1.9, 2.1, 1.9, 1.8, 1.9],
+    清理: [1.2, 1.1, 1.3, 1.0, 0.9, 1.2, 1.1, 1.0, 1.2, 1.1, 1.0, 1.1]
+  }
 }
 
-/** 返工返修率（%） */
-const productionLineRepair: Record<string, number[]> = {
-  熔炼线: [1.6, 1.5, 1.7, 1.4, 1.3, 1.5, 1.4, 1.3, 1.5, 1.4, 1.3, 1.4],
-  造型线: [2.2, 2.0, 2.3, 1.9, 1.8, 2.1, 2.0, 1.9, 2.1, 1.9, 1.8, 1.9],
-  清理线: [1.2, 1.1, 1.3, 1.0, 0.9, 1.2, 1.1, 1.0, 1.2, 1.1, 1.0, 1.1]
+const productionQualityTabs: { key: ProductionQualityMetric; label: string }[] = [
+  { key: 'defectRate', label: '废品率' },
+  { key: 'repairRate', label: '综合返修率' }
+]
+
+/** 生产零公里 PPM：按季度；今年 / 去年演示数据 */
+type ZeroPpmPeriod = 'current' | 'last'
+
+const zeroPpmQuarters = ['一季度', '二季度', '三季度', '四季度']
+
+const zeroPpmByPeriod: Record<ZeroPpmPeriod, number[]> = {
+  current: [42, 36, 34, 28],
+  last: [50, 45, 42, 39]
 }
 
-/** 生产零公里 PPM */
-const zeroPpmData = [45, 38, 42, 35, 40, 33, 38, 36, 34, 32, 30, 28]
+/** 主要产品质量情况：按 Tab 展示内部废品率 / 返工返修率，并带排名；展示保留两位小数 */
+type MainProductMetricKey = 'inner' | 'repair'
 
-/** 主要产品质量情况：表格（产品件号 / 产品系列 / 毛坯名称 / 内部废品率 / 返工返修率） */
 interface MainProductRow {
   partNo: string
   series: string
   blankName: string
-  innerDefectRate: string
-  repairRate: string
+  /** 内部废品率（%） */
+  innerDefectRate: number
+  /** 返工返修率（%） */
+  repairRate: number
 }
 
-const mainProductRows: MainProductRow[] = [
-  { partNo: 'WP12-001', series: '中速机', blankName: '缸体毛坯', innerDefectRate: '1.2%', repairRate: '1.8%' },
-  { partNo: 'WP12-002', series: '中速机', blankName: '缸盖毛坯', innerDefectRate: '1.5%', repairRate: '2.1%' },
-  { partNo: 'WP13-011', series: '博杜安', blankName: '曲轴毛坯', innerDefectRate: '0.9%', repairRate: '1.4%' },
-  { partNo: 'WP13-012', series: '博杜安', blankName: '飞轮毛坯', innerDefectRate: '1.1%', repairRate: '1.6%' },
-  { partNo: 'WD615-03', series: '重潍柴', blankName: '缸体毛坯', innerDefectRate: '1.4%', repairRate: '2.0%' },
-  { partNo: 'WD615-04', series: '重潍柴', blankName: '油底壳毛坯', innerDefectRate: '1.0%', repairRate: '1.5%' },
-  { partNo: 'WP10-021', series: '重潍柴', blankName: '进气歧管毛坯', innerDefectRate: '1.3%', repairRate: '1.9%' },
-  { partNo: 'M55-008', series: '大机', blankName: '缸体毛坯', innerDefectRate: '0.8%', repairRate: '1.2%' },
-  { partNo: 'M55-009', series: '大机', blankName: '缸盖毛坯', innerDefectRate: '1.0%', repairRate: '1.5%' },
-  { partNo: 'WP15-016', series: '大机', blankName: '曲轴毛坯', innerDefectRate: '1.6%', repairRate: '2.3%' },
-  { partNo: 'WP6-031', series: '中速机', blankName: '飞轮毛坯', innerDefectRate: '1.2%', repairRate: '1.7%' },
-  { partNo: 'WP12T-05', series: '博杜安', blankName: '缸体毛坯', innerDefectRate: '1.1%', repairRate: '1.6%' },
-  { partNo: 'WP2.3-07', series: '重潍柴', blankName: '曲轴毛坯', innerDefectRate: '1.5%', repairRate: '2.2%' },
-  { partNo: 'HT250-12', series: '中速机', blankName: '轴承座毛坯', innerDefectRate: '0.7%', repairRate: '1.1%' },
-  { partNo: 'QT600-09', series: '大机', blankName: '齿轮毛坯', innerDefectRate: '1.3%', repairRate: '1.8%' },
-  { partNo: 'RuT450-3', series: '博杜安', blankName: '缸盖毛坯', innerDefectRate: '1.0%', repairRate: '1.5%' },
-  { partNo: 'WP10.5H-2', series: '重潍柴', blankName: '排气歧管毛坯', innerDefectRate: '1.4%', repairRate: '2.0%' },
-  { partNo: 'M55-014', series: '大机', blankName: '油底壳毛坯', innerDefectRate: '0.9%', repairRate: '1.3%' },
-  { partNo: 'WP12-018', series: '中速机', blankName: '皮带轮毛坯', innerDefectRate: '1.1%', repairRate: '1.6%' },
-  { partNo: '合金铸铁-1', series: '重潍柴', blankName: '缸套毛坯', innerDefectRate: '1.7%', repairRate: '2.4%' },
-  { partNo: 'WP13-022', series: '博杜安', blankName: '凸轮轴毛坯', innerDefectRate: '1.2%', repairRate: '1.7%' },
-  { partNo: 'WD615-08', series: '重潍柴', blankName: '飞轮壳毛坯', innerDefectRate: '1.0%', repairRate: '1.4%' },
-  { partNo: 'WP6-040', series: '中速机', blankName: '水泵壳毛坯', innerDefectRate: '0.8%', repairRate: '1.2%' },
-  { partNo: 'M55-021', series: '大机', blankName: '连杆毛坯', innerDefectRate: '1.5%', repairRate: '2.1%' }
+const mainProductMetricKey = ref<MainProductMetricKey>('inner')
+
+const mainProductTabs: { key: MainProductMetricKey; label: string }[] = [
+  { key: 'inner', label: '内部废品率' },
+  { key: 'repair', label: '返工返修率' }
 ]
 
+const mainProductRows: MainProductRow[] = [
+  { partNo: 'WP12-001', series: '中速机', blankName: '缸体毛坯', innerDefectRate: 1.2, repairRate: 1.8 },
+  { partNo: 'WP12-002', series: '中速机', blankName: '缸盖毛坯', innerDefectRate: 1.5, repairRate: 2.1 },
+  { partNo: 'WP13-011', series: '博杜安', blankName: '曲轴毛坯', innerDefectRate: 0.9, repairRate: 1.4 },
+  { partNo: 'WP13-012', series: '博杜安', blankName: '飞轮毛坯', innerDefectRate: 1.1, repairRate: 1.6 },
+  { partNo: 'WD615-03', series: '重潍柴', blankName: '缸体毛坯', innerDefectRate: 1.4, repairRate: 2.0 },
+  { partNo: 'WD615-04', series: '重潍柴', blankName: '油底壳毛坯', innerDefectRate: 1.0, repairRate: 1.5 },
+  { partNo: 'WP10-021', series: '重潍柴', blankName: '进气歧管毛坯', innerDefectRate: 1.3, repairRate: 1.9 },
+  { partNo: 'M55-008', series: '大机', blankName: '缸体毛坯', innerDefectRate: 0.8, repairRate: 1.2 },
+  { partNo: 'M55-009', series: '大机', blankName: '缸盖毛坯', innerDefectRate: 1.0, repairRate: 1.5 },
+  { partNo: 'WP15-016', series: '大机', blankName: '曲轴毛坯', innerDefectRate: 1.6, repairRate: 2.3 },
+  { partNo: 'WP6-031', series: '中速机', blankName: '飞轮毛坯', innerDefectRate: 1.2, repairRate: 1.7 },
+  { partNo: 'WP12T-05', series: '博杜安', blankName: '缸体毛坯', innerDefectRate: 1.1, repairRate: 1.6 },
+  { partNo: 'WP2.3-07', series: '重潍柴', blankName: '曲轴毛坯', innerDefectRate: 1.5, repairRate: 2.2 },
+  { partNo: 'HT250-12', series: '中速机', blankName: '轴承座毛坯', innerDefectRate: 0.7, repairRate: 1.1 },
+  { partNo: 'QT600-09', series: '大机', blankName: '齿轮毛坯', innerDefectRate: 1.3, repairRate: 1.8 },
+  { partNo: 'RuT450-3', series: '博杜安', blankName: '缸盖毛坯', innerDefectRate: 1.0, repairRate: 1.5 },
+  { partNo: 'WP10.5H-2', series: '重潍柴', blankName: '排气歧管毛坯', innerDefectRate: 1.4, repairRate: 2.0 },
+  { partNo: 'M55-014', series: '大机', blankName: '油底壳毛坯', innerDefectRate: 0.9, repairRate: 1.3 },
+  { partNo: 'WP12-018', series: '中速机', blankName: '皮带轮毛坯', innerDefectRate: 1.1, repairRate: 1.6 },
+  { partNo: '合金铸铁-1', series: '重潍柴', blankName: '缸套毛坯', innerDefectRate: 1.7, repairRate: 2.4 },
+  { partNo: 'WP13-022', series: '博杜安', blankName: '凸轮轴毛坯', innerDefectRate: 1.2, repairRate: 1.7 },
+  { partNo: 'WD615-08', series: '重潍柴', blankName: '飞轮壳毛坯', innerDefectRate: 1.0, repairRate: 1.4 },
+  { partNo: 'WP6-040', series: '中速机', blankName: '水泵壳毛坯', innerDefectRate: 0.8, repairRate: 1.2 },
+  { partNo: 'M55-021', series: '大机', blankName: '连杆毛坯', innerDefectRate: 1.5, repairRate: 2.1 }
+]
+
+/** 按当前 Tab 指标降序排名（不良率越高越靠前），展示固定两位小数 */
+const mainProductDisplayRows = computed(() => {
+  const metric = mainProductMetricKey.value
+  const rateKey = metric === 'inner' ? 'innerDefectRate' : 'repairRate'
+  const sorted = [...mainProductRows].sort((a, b) => b[rateKey] - a[rateKey])
+  return sorted.map((row, index) => ({
+    ...row,
+    rank: index + 1,
+    rate: `${row[rateKey].toFixed(2)}%`,
+    rateClass: metric === 'inner' ? 'inner' : 'repair'
+  }))
+})
+
 /** 无缝自动滚动：数据复制两份，动画位移 50% */
-const productScrollRows = computed(() => [...mainProductRows, ...mainProductRows])
+const productScrollRows = computed(() => [
+  ...mainProductDisplayRows.value,
+  ...mainProductDisplayRows.value
+])
 
 /* =========================
    ECharts 配置
@@ -205,56 +220,8 @@ const valueAxis = {
   axisLabel: { color: '#a9c9d4', fontSize: 10 }
 }
 
-/** 废品率分析：1~当月，按选中系列渲染，柱内堆叠内废/外废 */
-function createDefectAnalysisOption(
-  visibleMonths: string[],
-  activeProducts: DefectSeriesData[]
-): EChartsOption {
-  const visibleCount = visibleMonths.length
-  const products = activeProducts.length ? activeProducts : defectAnalysisSeries
-
-  const series = products.flatMap((product) => [
-    {
-      name: product.name,
-      type: 'bar' as const,
-      stack: product.name,
-      barWidth: '48%',
-      barGap: '32%',
-      data: product.inner.slice(0, visibleCount),
-      itemStyle: {
-        color: INNER_COLOR,
-        borderColor: product.color,
-        borderWidth: 1.5
-      },
-      emphasis: {
-        itemStyle: {
-          borderWidth: 2,
-          shadowBlur: 8,
-          shadowColor: `${product.color}88`
-        }
-      }
-    },
-    {
-      name: product.name,
-      type: 'bar' as const,
-      stack: product.name,
-      data: product.outer.slice(0, visibleCount),
-      itemStyle: {
-        color: OUTER_COLOR,
-        borderColor: product.color,
-        borderWidth: 1.5,
-        borderRadius: [3, 3, 0, 0]
-      },
-      emphasis: {
-        itemStyle: {
-          borderWidth: 2,
-          shadowBlur: 8,
-          shadowColor: `${product.color}88`
-        }
-      }
-    }
-  ])
-
+/** 年度废品率：近 6 年内废/外废/综合 分组柱（不堆叠，各自独立计算） */
+function createYearlyDefectOption(pair: YearlyDefectPair, subtitle: string): EChartsOption {
   return {
     tooltip: {
       ...tooltipBase,
@@ -263,44 +230,48 @@ function createDefectAnalysisOption(
       formatter: (params: any) => {
         const list = Array.isArray(params) ? params : [params]
         if (!list.length) return ''
-        const month = list[0].axisValue
-        const byProduct = new Map<string, { inner: number; outer: number; color: string }>()
-        list.forEach((item: any, idx: number) => {
-          const productIndex = Math.floor(idx / 2)
-          const product = products[productIndex]
-          if (!product) return
-          const entry = byProduct.get(product.name) ?? { inner: 0, outer: 0, color: product.color }
-          if (idx % 2 === 0) entry.inner += Number(item.value) || 0
-          else entry.outer += Number(item.value) || 0
-          byProduct.set(product.name, entry)
-        })
+        const head = subtitle ? `${subtitle} · ${list[0].axisValue}` : list[0].axisValue
         let body = ''
-        byProduct.forEach((val, name) => {
-          const total = Number((val.inner + val.outer).toFixed(2))
-          body += `<span style="display:inline-block;width:8px;height:8px;background:${val.color};margin-right:4px;border:1px solid ${val.color}"></span>${name}<br/>`
-          body += `&nbsp;&nbsp;内废: ${val.inner.toFixed(2)}%<br/>`
-          body += `&nbsp;&nbsp;外废: ${val.outer.toFixed(2)}%<br/>`
-          body += `&nbsp;&nbsp;综合: <b style="color:#ffd91a">${total}%</b><br/>`
+        list.forEach((item: any) => {
+          body += `${item.marker}${item.seriesName}: ${Number(item.value).toFixed(2)}%<br/>`
         })
-        return `${month}<br/>${body}`
+        return `${head}<br/>${body}`
       }
     },
-    legend: { show: false },
+    title: {
+      text: subtitle,
+      left: 8,
+      top: 2,
+      textStyle: {
+        color: '#ffd91a',
+        fontSize: 12,
+        fontWeight: 700
+      }
+    },
+    legend: {
+      data: ['内废', '外废', '综合废品率'],
+      textStyle: { color: '#a9c9d4', fontSize: 11 },
+      top: 2,
+      left: 'center',
+      itemWidth: 12,
+      itemHeight: 10,
+      selectedMode: true
+    },
     grid: {
       left: 48,
       right: 16,
       bottom: 12,
-      top: 36,
+      top: 40,
       containLabel: true
     },
     xAxis: {
       ...categoryAxis,
-      data: visibleMonths,
+      data: yearlyDefectYears,
       axisLabel: { color: '#a9c9d4', fontSize: 11, interval: 0 }
     },
     yAxis: {
       ...valueAxis,
-      name: '废品率(%)',
+      name: '%',
       nameLocation: 'end',
       nameGap: 16,
       nameTextStyle: { color: '#a9c9d4', fontSize: 11, align: 'left' },
@@ -310,78 +281,38 @@ function createDefectAnalysisOption(
         formatter: '{value}%'
       }
     },
-    series
-  } as EChartsOption
-}
-
-/** 吨均废品损失：横轴固定 1~12 月；今年只画到上个月，其余月无柱 */
-function createDefectLossOption(year: DefectLossYear, dataMonths: string[]): EChartsOption {
-  const fullData = defectLossByYear[year] ?? []
-  // 横轴始终 12 个月；dataMonths 为有数据的月份范围
-  const data = months.map((month) => {
-    const index = dataMonths.indexOf(month)
-    return index >= 0 ? (fullData[index] ?? null) : null
-  })
-
-  return {
-    tooltip: {
-      ...tooltipBase,
-      trigger: 'axis',
-      axisPointer: { type: 'shadow' },
-      formatter: (params: any) => {
-        const list = Array.isArray(params) ? params : [params]
-        const item = list[0]
-        if (!item || item.value == null) return `${item?.axisValue ?? ''}（暂无数据）`
-        return `${item.axisValue}<br/>${item.marker}吨均废品损失: ${item.value} 元/吨`
-      }
-    },
-    grid: {
-      left: 48,
-      right: 16,
-      bottom: 12,
-      top: 36,
-      containLabel: true
-    },
-    xAxis: {
-      ...categoryAxis,
-      data: months,
-      axisLabel: { color: '#a9c9d4', fontSize: 11, interval: 0 }
-    },
-    yAxis: {
-      ...valueAxis,
-      name: '元/吨',
-      nameLocation: 'end',
-      nameGap: 16,
-      nameTextStyle: { color: '#a9c9d4', fontSize: 11, align: 'left' },
-      axisLabel: { color: '#a9c9d4', fontSize: 10 }
-    },
     series: [
       {
-        name: '吨均废品损失',
-        type: 'bar',
-        barWidth: '50%',
-        data,
-        itemStyle: {
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: '#31d7ff' },
-              { offset: 1, color: '#189fd9' }
-            ]
-          },
-          borderRadius: [4, 4, 0, 0]
-        }
+        name: '内废',
+        type: 'bar' as const,
+        barWidth: '22%',
+        barGap: '30%',
+        data: pair.inner,
+        itemStyle: { color: INNER_COLOR, borderRadius: [3, 3, 0, 0] },
+        emphasis: { itemStyle: { shadowBlur: 6, shadowColor: `${INNER_COLOR}66` } }
+      },
+      {
+        name: '外废',
+        type: 'bar' as const,
+        barWidth: '22%',
+        data: pair.outer,
+        itemStyle: { color: OUTER_COLOR, borderRadius: [3, 3, 0, 0] },
+        emphasis: { itemStyle: { shadowBlur: 6, shadowColor: `${OUTER_COLOR}66` } }
+      },
+      {
+        name: '综合废品率',
+        type: 'bar' as const,
+        barWidth: '22%',
+        data: pair.total,
+        itemStyle: { color: TOTAL_COLOR, borderRadius: [3, 3, 0, 0] },
+        emphasis: { itemStyle: { shadowBlur: 6, shadowColor: `${TOTAL_COLOR}66` } }
       }
     ]
   } as EChartsOption
 }
 
-/** 成品检验分析：指标 tab（图例改为 tab），各指标纵轴量级独立 */
-type InspectMetricKey = 'rework' | 'scrap' | 'firstPass'
+/** 不良品分析：指标 tab，各指标纵轴量级独立 */
+type InspectMetricKey = 'rework' | 'repair' | 'scrap'
 
 interface InspectMetricMeta {
   key: InspectMetricKey
@@ -394,8 +325,8 @@ interface InspectMetricMeta {
 
 const inspectMetrics: InspectMetricMeta[] = [
   { key: 'rework', label: '返工率', color: '#31d7ff', yMin: 0, yMax: 5 },
-  { key: 'scrap', label: '内部报废率', color: '#4ee6a6', yMin: 0, yMax: 5 },
-  { key: 'firstPass', label: '检验一次合格率', color: '#ffd52a', yMin: 90, yMax: 100 }
+  { key: 'repair', label: '返修率', color: '#9b8cff', yMin: 0, yMax: 5 },
+  { key: 'scrap', label: '报废率', color: '#4ee6a6', yMin: 0, yMax: 5 }
 ]
 
 /** 按产线名确定性生成各指标月度数据（%） */
@@ -410,10 +341,10 @@ function genInspectSeries(lineName: string): Record<InspectMetricKey, number[]> 
   return {
     // 返工率：低百分数
     rework: gen(1.8, 0.7, 2),
-    // 内部报废率：低百分数
-    scrap: gen(1.2, 0.5, 2),
-    // 检验一次合格率：高百分数
-    firstPass: gen(97.5, 1.2, 2)
+    // 返修率：低百分数
+    repair: gen(2.2, 0.8, 2),
+    // 报废率：低百分数
+    scrap: gen(1.2, 0.5, 2)
   }
 }
 
@@ -488,25 +419,114 @@ function createInspectOption(metricKey: InspectMetricKey): EChartsOption {
   } as EChartsOption
 }
 
-/** 产线质量分析：废品率（3 条折线） */
-function createProductionDefectRateOption(): EChartsOption {
+/** 产品检验一次合格率：独立面板，今年 / 去年切换 */
+type ProductFirstPassPeriod = 'current' | 'last'
+
+function createProductFirstPassOption(period: ProductFirstPassPeriod): EChartsOption {
+  const meta = { label: '检验一次合格率', color: '#ffd52a', yMin: 90, yMax: 100 }
+  const baseSeed = '造型一线大件'.length + '造型一线大件'.charCodeAt(0)
+  // 去年整体略低一点，便于区分两年曲线
+  const yearOffset = period === 'current' ? 0 : -1.2
+  const yearPhase = period === 'current' ? 0 : 0.4
+  const data = months.map((_, i) => {
+    const raw =
+      97.5 +
+      yearOffset +
+      Math.sin(baseSeed * 0.7 + (i + yearPhase) * 0.8) * 1.2 +
+      Math.cos(baseSeed + (i + yearPhase) * 0.5) * 1.2 * 0.6
+    return Number(raw.toFixed(2))
+  })
+
   return {
     tooltip: {
       ...tooltipBase,
       trigger: 'axis',
       formatter: (params: any) => {
-        let result = `${params[0].axisValue}<br/>`
-        params.forEach((item: any) => {
-          result += `${item.marker}${item.seriesName}: ${item.value}%<br/>`
+        const list = Array.isArray(params) ? params : [params]
+        const item = list[0]
+        if (!item) return ''
+        const yearLabel = period === 'current' ? dayjs().year() : dayjs().year() - 1
+        return `${item.axisValue}<br/>${item.marker}${yearLabel}年${meta.label}: ${item.value}%`
+      }
+    },
+    legend: { show: false },
+    grid: {
+      left: 48,
+      right: 16,
+      top: 24,
+      bottom: 28,
+      containLabel: true
+    },
+    xAxis: {
+      ...categoryAxis,
+      data: months,
+      boundaryGap: false,
+      axisLabel: { color: '#a9c9d4', fontSize: 10, interval: 0 }
+    },
+    yAxis: {
+      ...valueAxis,
+      min: meta.yMin,
+      max: meta.yMax,
+      name: '%',
+      nameLocation: 'end',
+      nameGap: 14,
+      nameTextStyle: { color: '#a9c9d4', fontSize: 11, align: 'left' },
+      axisLabel: {
+        color: '#a9c9d4',
+        fontSize: 10,
+        formatter: '{value}%'
+      }
+    },
+    series: [
+      {
+        name: meta.label,
+        type: 'line' as const,
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 6,
+        data,
+        lineStyle: { color: meta.color, width: 2.5 },
+        itemStyle: { color: meta.color, borderColor: '#061821', borderWidth: 2 },
+        areaStyle: {
+          color: {
+            type: 'linear' as const,
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: `${meta.color}40` },
+              { offset: 1, color: `${meta.color}08` }
+            ]
+          }
+        }
+      }
+    ]
+  } as EChartsOption
+}
+
+/** 产线质量分析：横轴月份、纵轴 %，熔炼/造型/清理折线 */
+function createProductionQualityOption(metric: ProductionQualityMetric): EChartsOption {
+  return {
+    tooltip: {
+      ...tooltipBase,
+      trigger: 'axis',
+      formatter: (params: any) => {
+        const list = Array.isArray(params) ? params : [params]
+        let body = ''
+        list.forEach((item: any) => {
+          body += `${item.marker}${item.seriesName}: ${item.value}%<br/>`
         })
-        return result
+        return `${list[0]?.axisValue ?? ''}<br/>${body}`
       }
     },
     legend: {
-      data: productionLines.map((line) => line.name),
-      textStyle: { color: '#a9c9d4', fontSize: 10 },
+      data: productionQualityLines.map((line) => line.name),
+      textStyle: { color: '#a9c9d4', fontSize: 11 },
       top: 0,
-      left: 'center'
+      left: 'center',
+      itemWidth: 14,
+      itemHeight: 10
     },
     grid: {
       left: 48,
@@ -532,129 +552,18 @@ function createProductionDefectRateOption(): EChartsOption {
         formatter: '{value}%'
       }
     },
-    series: productionLines.map((line) => ({
+    series: productionQualityLines.map((line) => ({
       name: line.name,
-      type: 'line',
+      type: 'line' as const,
       smooth: true,
       symbol: 'circle',
       symbolSize: 5,
-      data: line.data,
-      lineStyle: { color: line.color, width: 2.5 },
-      itemStyle: { color: line.color, borderColor: '#061821', borderWidth: 2 }
-    }))
-  } as EChartsOption
-}
-
-/** 产线质量分析：废品损失（3 组堆叠柱） */
-function createProductionDefectLossOption(): EChartsOption {
-  return {
-    tooltip: {
-      ...tooltipBase,
-      trigger: 'axis',
-      axisPointer: { type: 'shadow' },
-      formatter: (params: any) => {
-        let result = `${params[0].axisValue}<br/>`
-        params.forEach((item: any) => {
-          result += `${item.marker}${item.seriesName}: ${item.value} 元/吨<br/>`
-        })
-        return result
-      }
-    },
-    legend: {
-      data: productionLines.map((line) => line.name),
-      textStyle: { color: '#a9c9d4', fontSize: 10 },
-      top: 0,
-      left: 'center'
-    },
-    grid: {
-      left: 48,
-      right: 16,
-      bottom: 28,
-      top: 36,
-      containLabel: true
-    },
-    xAxis: {
-      ...categoryAxis,
-      data: months,
-      axisLabel: { color: '#a9c9d4', fontSize: 10, interval: 0 }
-    },
-    yAxis: {
-      ...valueAxis,
-      name: '元/吨',
-      nameLocation: 'end',
-      nameGap: 14,
-      nameTextStyle: { color: '#a9c9d4', fontSize: 11, align: 'left' },
-      axisLabel: { color: '#a9c9d4', fontSize: 10 }
-    },
-    series: productionLines.map((line) => ({
-      name: line.name,
-      type: 'bar',
-      stack: 'total',
-      barWidth: '55%',
-      data: productionLineLoss[line.name],
-      itemStyle: { color: line.color }
-    }))
-  } as EChartsOption
-}
-
-/** 产线质量分析：返工返修率（3 条折线，%） */
-function createProductionRepairOption(): EChartsOption {
-  return {
-    tooltip: {
-      ...tooltipBase,
-      trigger: 'axis',
-      formatter: (params: any) => {
-        let result = `${params[0].axisValue}<br/>`
-        params.forEach((item: any) => {
-          result += `${item.marker}${item.seriesName}: ${item.value}%<br/>`
-        })
-        return result
-      }
-    },
-    legend: {
-      data: productionLines.map((line) => line.name),
-      textStyle: { color: '#a9c9d4', fontSize: 10 },
-      top: 0,
-      left: 'center'
-    },
-    grid: {
-      left: 48,
-      right: 16,
-      bottom: 28,
-      top: 36,
-      containLabel: true
-    },
-    xAxis: {
-      ...categoryAxis,
-      data: months,
-      axisLabel: { color: '#a9c9d4', fontSize: 10, interval: 0 }
-    },
-    yAxis: {
-      ...valueAxis,
-      min: 0,
-      max: 4,
-      name: '%',
-      nameLocation: 'end',
-      nameGap: 14,
-      nameTextStyle: { color: '#a9c9d4', fontSize: 11, align: 'left' },
-      axisLabel: {
-        color: '#a9c9d4',
-        fontSize: 10,
-        formatter: '{value}%'
-      }
-    },
-    series: productionLines.map((line) => ({
-      name: line.name,
-      type: 'line',
-      smooth: true,
-      symbol: 'circle',
-      symbolSize: 5,
-      data: productionLineRepair[line.name],
+      data: productionQualityData[metric][line.name],
       lineStyle: { color: line.color, width: 2.5 },
       itemStyle: { color: line.color, borderColor: '#061821', borderWidth: 2 },
       areaStyle: {
         color: {
-          type: 'linear',
+          type: 'linear' as const,
           x: 0,
           y: 0,
           x2: 0,
@@ -669,8 +578,9 @@ function createProductionRepairOption(): EChartsOption {
   } as EChartsOption
 }
 
-/** 生产零公里 PPM：柱体颜色随数值变化 */
-function createZeroPpmOption(): EChartsOption {
+/** 生产零公里 PPM：季度柱状图，柱体颜色随数值变化；今年 / 去年切换 */
+function createZeroPpmOption(period: ZeroPpmPeriod): EChartsOption {
+  const data = zeroPpmByPeriod[period]
   return {
     tooltip: {
       ...tooltipBase,
@@ -687,7 +597,7 @@ function createZeroPpmOption(): EChartsOption {
     },
     xAxis: {
       ...categoryAxis,
-      data: months,
+      data: zeroPpmQuarters,
       axisLabel: { color: '#a9c9d4', fontSize: 11 }
     },
     yAxis: {
@@ -701,7 +611,7 @@ function createZeroPpmOption(): EChartsOption {
         name: 'PPM',
         type: 'bar',
         barWidth: '50%',
-        data: zeroPpmData,
+        data,
         itemStyle: {
           color: (params: any) => {
             const value = params.value as number
@@ -762,127 +672,249 @@ function createZeroPpmOption(): EChartsOption {
    页面状态与交互
    ========================= */
 
-type ProductionType = 'defectRate' | 'defectLoss' | 'repairRate'
-
-const defectLossYear = ref<DefectLossYear>(currentYear)
-const productionType = ref<ProductionType>('defectRate')
-
-const defectLossYearTabs = computed(() =>
-  defectLossYears.map((year) => ({ key: year, label: `${year}年` }))
-)
-
-/** 有数据的月份：今年到上个月；往年全年（横轴始终 1~12 月） */
-const visibleDefectLossMonths = computed(() => {
-  if (defectLossYear.value === currentYear) {
-    return months.slice(0, lastCompletedMonthIndex + 1)
+/** 工艺质量分析：横向柱状图（分类 × 问题数/整改封闭数，合计口径） */
+const processQualityRows = [
+  {
+    name: '工艺分层审核',
+    issue: 153,
+    closed: 148,
+    lines: [
+      { name: '造型线', issue: 60, closed: 58 },
+      { name: '熔炼线', issue: 46, closed: 45 },
+      { name: '清理线', issue: 47, closed: 45 }
+    ]
+  },
+  {
+    name: '工艺纪律检查',
+    issue: 193,
+    closed: 189,
+    lines: [
+      { name: '造型线', issue: 84, closed: 82 },
+      { name: '熔炼线', issue: 42, closed: 42 },
+      { name: '清理线', issue: 67, closed: 65 }
+    ]
+  },
+  {
+    name: '工艺质量巡查',
+    issue: 40,
+    closed: 36,
+    lines: [
+      { name: '造型线', issue: 12, closed: 11 },
+      { name: '熔炼线', issue: 15, closed: 14 },
+      { name: '清理线', issue: 13, closed: 11 }
+    ]
   }
-  return months
+]
+
+function createProcessQualityOption(): EChartsOption {
+  return {
+    tooltip: {
+      ...tooltipBase,
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      formatter: (params: any) => {
+        const list = Array.isArray(params) ? params : [params]
+        let body = ''
+        list.forEach((p: any) => {
+          body += `${p.marker}${p.seriesName}: ${p.value}<br/>`
+        })
+        return `${list[0]?.axisValue ?? ''}<br/>${body}<div style="opacity:.75;margin-top:4px">点击查看详情</div>`
+      }
+    },
+    legend: {
+      data: ['问题数', '整改封闭数'],
+      textStyle: { color: '#a9c9d4', fontSize: 11 },
+      top: 0,
+      left: 'center',
+      itemWidth: 14,
+      itemHeight: 10
+    },
+    grid: {
+      left: 8,
+      right: 56,
+      top: 32,
+      bottom: 28,
+      containLabel: true
+    },
+    xAxis: {
+      type: 'value',
+      name: '个',
+      nameLocation: 'middle',
+      nameGap: 22,
+      nameTextStyle: { color: '#a9c9d4', fontSize: 11 },
+      axisLine: { lineStyle: { color: 'rgba(0, 191, 235, 0.35)' } },
+      axisLabel: { color: '#a9c9d4', fontSize: 11 },
+      axisTick: { show: false },
+      splitLine: {
+        lineStyle: {
+          type: 'dashed' as const,
+          color: 'rgba(72, 164, 194, 0.24)'
+        }
+      }
+    },
+    yAxis: {
+      type: 'category',
+      data: processQualityRows.map((r) => r.name),
+      axisLine: { lineStyle: { color: 'rgba(0, 191, 235, 0.35)' } },
+      axisLabel: { color: '#dff8ff', fontSize: 12 },
+      axisTick: { show: false }
+    },
+    series: [
+      {
+        name: '问题数',
+        type: 'bar',
+        barWidth: '32%',
+        barGap: '30%',
+        data: processQualityRows.map((r) => r.issue),
+        cursor: 'pointer',
+        label: {
+          show: true,
+          position: 'right',
+          color: '#f4fdff',
+          fontSize: 12,
+          fontWeight: 700
+        },
+        itemStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 1,
+            y2: 0,
+            colorStops: [
+              { offset: 0, color: '#20cfff' },
+              { offset: 1, color: '#0284c766' }
+            ]
+          },
+          borderRadius: [0, 4, 4, 0]
+        }
+      },
+      {
+        name: '整改封闭数',
+        type: 'bar',
+        barWidth: '32%',
+        data: processQualityRows.map((r) => r.closed),
+        cursor: 'pointer',
+        label: {
+          show: true,
+          position: 'right',
+          color: '#f4fdff',
+          fontSize: 12,
+          fontWeight: 700
+        },
+        itemStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 1,
+            y2: 0,
+            colorStops: [
+              { offset: 0, color: '#4ee6a6' },
+              { offset: 1, color: '#20b98a66' }
+            ]
+          },
+          borderRadius: [0, 4, 4, 0]
+        }
+      }
+    ]
+  } as EChartsOption
+}
+
+/** 工艺质量分析弹框：分类 → 产线明细 */
+const processQualityModalOpen = ref(false)
+const processQualityModalRow = ref<(typeof processQualityRows)[number] | null>(null)
+
+function openProcessQualityModal(params: unknown) {
+  const p = params as { name?: string; axisValue?: string } | null
+  const name = p?.name ?? p?.axisValue
+  if (!name) return
+  const row = processQualityRows.find((r) => r.name === name)
+  if (!row) return
+  processQualityModalRow.value = row
+  processQualityModalOpen.value = true
+}
+
+function closeProcessQualityModal() {
+  processQualityModalOpen.value = false
+  processQualityModalRow.value = null
+}
+
+type YearlyDefectScopeKey = YearlyDefectScope
+
+const yearlyDefectScope = ref<YearlyDefectScopeKey>('factory')
+const yearlyDefectSeriesIndex = ref(0)
+
+const yearlyDefectTabs: { key: YearlyDefectScope; label: string }[] = [
+  { key: 'factory', label: '分厂' },
+  { key: 'series', label: '系列' }
+]
+
+const yearlyDefectSubtitle = computed(() => {
+  if (yearlyDefectScope.value === 'series') {
+    return yearlyDefectSeriesList[yearlyDefectSeriesIndex.value]
+  }
+  return '分厂'
 })
 
-/** 废品率分析：系列 tab（分厂与产品系列展示一致，均为单系列） */
-type DefectSeriesKey = string
-const defectSeriesKey = ref<DefectSeriesKey>('分厂')
-
-const defectSeriesTabs = computed(() =>
-  defectAnalysisSeries.map((item) => ({ key: item.name, label: item.name }))
-)
-
-const activeDefectSeries = computed(() => {
-  const found = defectAnalysisSeries.filter((item) => item.name === defectSeriesKey.value)
-  return found.length ? found : [defectAnalysisSeries[0]]
+const yearlyDefectPair = computed<YearlyDefectPair>(() => {
+  if (yearlyDefectScope.value === 'series') {
+    return yearlyDefectSeriesMap[yearlyDefectSeriesList[yearlyDefectSeriesIndex.value]]
+  }
+  return yearlyDefectFactory
 })
 
-/** 横轴可见月份：1 月 ~ 当月（当月未到不展示） */
-const visibleDefectMonths = computed(() =>
-  months.slice(0, currentMonthIndex + 1)
+const yearlyDefectOption = computed(() =>
+  createYearlyDefectOption(yearlyDefectPair.value, yearlyDefectSubtitle.value)
 )
 
-const defectAnalysisOption = computed(() =>
-  createDefectAnalysisOption(visibleDefectMonths.value, activeDefectSeries.value)
-)
-const defectLossOption = computed(() =>
-  createDefectLossOption(defectLossYear.value, visibleDefectLossMonths.value)
+/** 系列 Tab 自动轮播 */
+const YEARLY_DEFECT_ROTATE_MS = 4000
+let yearlyDefectRotateTimer: ReturnType<typeof setInterval> | null = null
+
+function stopYearlyDefectRotate() {
+  if (yearlyDefectRotateTimer) {
+    clearInterval(yearlyDefectRotateTimer)
+    yearlyDefectRotateTimer = null
+  }
+}
+
+function startYearlyDefectRotate() {
+  stopYearlyDefectRotate()
+  yearlyDefectRotateTimer = setInterval(() => {
+    if (yearlyDefectScope.value === 'series') {
+      yearlyDefectSeriesIndex.value =
+        (yearlyDefectSeriesIndex.value + 1) % yearlyDefectSeriesList.length
+    }
+  }, YEARLY_DEFECT_ROTATE_MS)
+}
+
+watch(yearlyDefectScope, (scope) => {
+  if (scope === 'factory') {
+    stopYearlyDefectRotate()
+  } else {
+    yearlyDefectSeriesIndex.value = 0
+    startYearlyDefectRotate()
+  }
+})
+
+onUnmounted(() => {
+  stopYearlyDefectRotate()
+})
+
+const productFirstPassPeriod = ref<ProductFirstPassPeriod>('current')
+const productFirstPassOption = computed(() =>
+  createProductFirstPassOption(productFirstPassPeriod.value)
 )
 const inspectMetricKey = ref<InspectMetricKey>('rework')
 const inspectOption = computed(() => createInspectOption(inspectMetricKey.value))
-const productionDefectRateOption = createProductionDefectRateOption()
-const productionDefectLossOption = createProductionDefectLossOption()
-const productionRepairOption = createProductionRepairOption()
-const zeroPpmOption = createZeroPpmOption()
-
-/* 废品率分析：点击柱子 → 月份 + 系列明细弹窗 */
-interface DefectDetailModal {
-  monthLabel: string
-  seriesName: string
-  color: string
-  inner: number
-  outer: number
-  total: number
-}
-
-const defectDetail = ref<DefectDetailModal | null>(null)
-const defectDetailOpen = computed({
-  get: () => defectDetail.value !== null,
-  set: (open: boolean) => {
-    if (!open) defectDetail.value = null
-  }
-})
-
-/** 明细 mock：按月份+系列确定性生成班组拆分 */
-function buildDefectDetailRows(monthIndex: number, seriesName: string) {
-  const product = defectAnalysisSeries.find((item) => item.name === seriesName)
-  const inner = product?.inner[monthIndex] ?? 0
-  const outer = product?.outer[monthIndex] ?? 0
-  const teams = ['造型一班', '造型二班', '熔炼班', '清理班']
-  const weights = [0.32, 0.28, 0.22, 0.18]
-  const seed = (monthIndex + 1) * 17 + seriesName.charCodeAt(0)
-  return teams.map((team, index) => {
-    const jitter = 0.9 + ((seed + index * 13) % 20) / 100
-    const teamInner = Number(((inner * weights[index]) * jitter).toFixed(2))
-    const teamOuter = Number(((outer * weights[index]) * (2 - jitter)).toFixed(2))
-    return {
-      team,
-      inner: teamInner,
-      outer: teamOuter,
-      total: Number((teamInner + teamOuter).toFixed(2)),
-      qty: 40 + ((seed * 7 + index * 11) % 80)
-    }
-  })
-}
-
-const defectDetailRows = computed(() => {
-  if (!defectDetail.value) return []
-  const monthIndex = visibleDefectMonths.value.findIndex(
-    (label) => label === defectDetail.value?.monthLabel
-  )
-  if (monthIndex < 0) return []
-  return buildDefectDetailRows(monthIndex, defectDetail.value.seriesName)
-})
-
-function handleDefectChartClick(payload: unknown) {
-  const params = payload as { seriesIndex?: number; dataIndex?: number } | null
-  if (!params || typeof params.seriesIndex !== 'number' || typeof params.dataIndex !== 'number') return
-
-  const products = activeDefectSeries.value
-  const productIndex = Math.floor(params.seriesIndex / 2)
-  const product = products[productIndex]
-  if (!product) return
-
-  const monthLabel = visibleDefectMonths.value[params.dataIndex]
-  if (!monthLabel) return
-
-  const inner = product.inner[params.dataIndex] ?? 0
-  const outer = product.outer[params.dataIndex] ?? 0
-
-  defectDetail.value = {
-    monthLabel,
-    seriesName: product.name,
-    color: product.color,
-    inner,
-    outer,
-    total: Number((inner + outer).toFixed(2))
-  }
-}
+const productionQualityMetric = ref<ProductionQualityMetric>('defectRate')
+const productionQualityOption = computed(() =>
+  createProductionQualityOption(productionQualityMetric.value)
+)
+const zeroPpmPeriod = ref<ZeroPpmPeriod>('current')
+const zeroPpmOption = computed(() => createZeroPpmOption(zeroPpmPeriod.value))
+const processQualityOption = createProcessQualityOption()
 </script>
 
 <template>
@@ -917,89 +949,9 @@ function handleDefectChartClick(payload: unknown) {
       </div>
     </div>
 
-    <!-- 两行三列：1废品率 2吨均 3成品检验 / 4产线 5主要产品 6零公里 -->
+    <!-- 两行三列：1不良品分析 2年度废品率 3产线质量 / 4主要产品 5零公里 6工艺质量分析 -->
     <div class="dashboard-row dashboard-grid-2x3">
-      <div class="data-panel">
-        <div class="corner-tl"></div>
-        <div class="corner-tr"></div>
-        <div class="corner-bl"></div>
-        <div class="corner-br"></div>
-        <div class="panel-header">
-          <div class="panel-icon">
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-              <path
-                fill-rule="evenodd"
-                d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 8.707 9.293a1 1 0 00-1.414 0l-2 2a1 1 0 101.414 1.414L8 10.414l1.293 1.293a1 1 0 001.414 0l4-4z"
-                clip-rule="evenodd"
-              />
-            </svg>
-          </div>
-          <h3 class="panel-title">废品率分析</h3>
-          <div class="tab-buttons defect-series-tabs">
-            <button
-              v-for="tab in defectSeriesTabs"
-              :key="tab.key"
-              type="button"
-              class="tab-button"
-              :class="{ active: defectSeriesKey === tab.key }"
-              @click="defectSeriesKey = tab.key"
-            >
-              {{ tab.label }}
-            </button>
-          </div>
-        </div>
-
-        <div class="defect-legend">
-          <span class="defect-legend-item">
-            <i class="swatch" :style="{ background: INNER_COLOR }"></i>
-            内废
-          </span>
-          <span class="defect-legend-item">
-            <i class="swatch" :style="{ background: OUTER_COLOR }"></i>
-            外废
-          </span>
-        </div>
-
-        <div class="chart-area defect-chart-area">
-          <EChart :option="defectAnalysisOption" @click="handleDefectChartClick" />
-        </div>
-      </div>
-
-      <div class="data-panel">
-        <div class="corner-tl"></div>
-        <div class="corner-tr"></div>
-        <div class="corner-bl"></div>
-        <div class="corner-br"></div>
-        <div class="panel-header">
-          <div class="panel-icon">
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-              <path
-                fill-rule="evenodd"
-                d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 8.707 9.293a1 1 0 00-1.414 0l-2 2a1 1 0 101.414 1.414L8 10.414l1.293 1.293a1 1 0 001.414 0l4-4z"
-                clip-rule="evenodd"
-              />
-            </svg>
-          </div>
-          <h3 class="panel-title">吨均废品损失</h3>
-          <div class="tab-buttons">
-            <button
-              v-for="tab in defectLossYearTabs"
-              :key="tab.key"
-              type="button"
-              class="tab-button"
-              :class="{ active: defectLossYear === tab.key }"
-              @click="defectLossYear = tab.key"
-            >
-              {{ tab.label }}
-            </button>
-          </div>
-        </div>
-        <div class="chart-area">
-          <EChart :option="defectLossOption" />
-        </div>
-      </div>
-
-      <div class="data-panel">
+<div class="data-panel">
         <div class="corner-tl"></div>
         <div class="corner-tr"></div>
         <div class="corner-bl"></div>
@@ -1014,7 +966,7 @@ function handleDefectChartClick(payload: unknown) {
               />
             </svg>
           </div>
-          <h3 class="panel-title">成品检验分析</h3>
+          <h3 class="panel-title">不良品分析</h3>
           <div class="tab-buttons">
             <button
               v-for="metric in inspectMetrics"
@@ -1033,7 +985,42 @@ function handleDefectChartClick(payload: unknown) {
         </div>
       </div>
 
-      <div class="data-panel">
+<div class="data-panel">
+        <div class="corner-tl"></div>
+        <div class="corner-tr"></div>
+        <div class="corner-bl"></div>
+        <div class="corner-br"></div>
+        <div class="panel-header">
+          <div class="panel-icon">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                fill-rule="evenodd"
+                d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 8.707 9.293a1 1 0 00-1.414 0l-2 2a1 1 0 101.414 1.414L8 10.414l1.293 1.293a1 1 0 001.414 0l4-4z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </div>
+          <h3 class="panel-title">年度废品率</h3>
+          <div class="tab-buttons">
+            <button
+              v-for="tab in yearlyDefectTabs"
+              :key="tab.key"
+              type="button"
+              class="tab-button"
+              :class="{ active: yearlyDefectScope === tab.key }"
+              @click="yearlyDefectScope = tab.key"
+            >
+              {{ tab.label }}
+            </button>
+          </div>
+        </div>
+
+        <div class="chart-area defect-chart-area">
+          <EChart :option="yearlyDefectOption" />
+        </div>
+      </div>
+
+<div class="data-panel">
         <div class="corner-tl"></div>
         <div class="corner-tr"></div>
         <div class="corner-bl"></div>
@@ -1051,43 +1038,26 @@ function handleDefectChartClick(payload: unknown) {
           <h3 class="panel-title">产线质量分析</h3>
           <div class="tab-buttons">
             <button
+              v-for="tab in productionQualityTabs"
+              :key="tab.key"
+              type="button"
               class="tab-button"
-              :class="{ active: productionType === 'defectRate' }"
-              @click="productionType = 'defectRate'"
+              :class="{ active: productionQualityMetric === tab.key }"
+              @click="productionQualityMetric = tab.key"
             >
-              废品率
-            </button>
-            <button
-              class="tab-button"
-              :class="{ active: productionType === 'defectLoss' }"
-              @click="productionType = 'defectLoss'"
-            >
-              废品损失
-            </button>
-            <button
-              class="tab-button"
-              :class="{ active: productionType === 'repairRate' }"
-              @click="productionType = 'repairRate'"
-            >
-              返工返修率
+              {{ tab.label }}
             </button>
           </div>
         </div>
 
         <div class="chart-container">
-          <div v-if="productionType === 'defectRate'" class="chart-area">
-            <EChart :option="productionDefectRateOption" />
-          </div>
-          <div v-else-if="productionType === 'defectLoss'" class="chart-area">
-            <EChart :option="productionDefectLossOption" />
-          </div>
-          <div v-else class="chart-area">
-            <EChart :option="productionRepairOption" />
+          <div class="chart-area">
+            <EChart :option="productionQualityOption" />
           </div>
         </div>
       </div>
 
-      <div class="data-panel">
+<div class="data-panel">
         <div class="corner-tl"></div>
         <div class="corner-tr"></div>
         <div class="corner-bl"></div>
@@ -1103,37 +1073,49 @@ function handleDefectChartClick(payload: unknown) {
             </svg>
           </div>
           <h3 class="panel-title">主要产品质量情况</h3>
+          <div class="tab-buttons">
+            <button
+              v-for="tab in mainProductTabs"
+              :key="tab.key"
+              type="button"
+              class="tab-button"
+              :class="{ active: mainProductMetricKey === tab.key }"
+              @click="mainProductMetricKey = tab.key"
+            >
+              {{ tab.label }}
+            </button>
+          </div>
         </div>
 
         <div class="product-table-wrap">
           <div class="product-table-head">
+            <span>排名</span>
             <span>产品件号</span>
             <span>产品系列</span>
             <span>毛坯名称</span>
-            <span>内部废品率</span>
-            <span>返工返修率</span>
+            <span>{{ mainProductMetricKey === 'inner' ? '内部废品率' : '返工返修率' }}</span>
           </div>
           <div class="product-table-viewport">
-            <!-- 双份数据无缝循环上滚 -->
-            <div class="product-table-track">
+            <!-- 双份数据无缝循环上滚；key 绑定 Tab，切换时重置滚动 -->
+            <div :key="mainProductMetricKey" class="product-table-track">
               <div
                 v-for="(row, index) in productScrollRows"
-                :key="`${row.partNo}-${index}`"
+                :key="`${mainProductMetricKey}-${row.partNo}-${index}`"
                 class="product-table-row"
-                :class="{ ghost: index >= mainProductRows.length }"
+                :class="{ ghost: index >= mainProductDisplayRows.length }"
               >
+                <span class="rank">{{ row.rank }}</span>
                 <span>{{ row.partNo }}</span>
                 <span>{{ row.series }}</span>
                 <span>{{ row.blankName }}</span>
-                <span class="rate inner">{{ row.innerDefectRate }}</span>
-                <span class="rate repair">{{ row.repairRate }}</span>
+                <span class="rate" :class="row.rateClass">{{ row.rate }}</span>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="data-panel">
+<div class="data-panel">
         <div class="corner-tl"></div>
         <div class="corner-tr"></div>
         <div class="corner-bl"></div>
@@ -1149,19 +1131,60 @@ function handleDefectChartClick(payload: unknown) {
             </svg>
           </div>
           <h3 class="panel-title">生产零公里PPM</h3>
+          <div class="tab-buttons">
+            <button
+              type="button"
+              class="tab-button"
+              :class="{ active: zeroPpmPeriod === 'current' }"
+              @click="zeroPpmPeriod = 'current'"
+            >
+              今年
+            </button>
+            <button
+              type="button"
+              class="tab-button"
+              :class="{ active: zeroPpmPeriod === 'last' }"
+              @click="zeroPpmPeriod = 'last'"
+            >
+              去年
+            </button>
+          </div>
         </div>
         <div class="chart-area">
           <EChart :option="zeroPpmOption" />
         </div>
       </div>
+
+
+      <div class="data-panel">
+        <div class="corner-tl"></div>
+        <div class="corner-tr"></div>
+        <div class="corner-bl"></div>
+        <div class="corner-br"></div>
+        <div class="panel-header">
+          <div class="panel-icon">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                fill-rule="evenodd"
+                d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 8.707 9.293a1 1 0 00-1.414 0l-2 2a1 1 0 101.414 1.414L8 10.414l1.293 1.293a1 1 0 001.414 0l4-4z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </div>
+          <h3 class="panel-title">工艺质量分析</h3>
+        </div>
+        <div class="chart-area">
+          <EChart :option="processQualityOption" @click="openProcessQualityModal" />
+        </div>
+      </div>
     </div>
 
-    <!-- 废品率分析：点击柱子 → 月份 + 系列明细 -->
+    <!-- 工艺质量分析：点击柱 → 各产线问题数/整改封闭数 -->
     <Teleport to="body">
       <div
-        v-if="defectDetailOpen"
+        v-if="processQualityModalOpen && processQualityModalRow"
         class="defect-modal-mask"
-        @click.self="defectDetailOpen = false"
+        @click.self="closeProcessQualityModal"
       >
         <div class="defect-modal" role="dialog" aria-modal="true">
           <div class="defect-modal-corner tl"></div>
@@ -1173,67 +1196,57 @@ function handleDefectChartClick(payload: unknown) {
             type="button"
             class="defect-modal-close"
             aria-label="关闭"
-            @click="defectDetailOpen = false"
+            @click="closeProcessQualityModal"
           >
             ×
           </button>
 
           <div class="defect-modal-header">
             <h3 class="defect-modal-title">
-              {{ defectDetail?.monthLabel }} {{ defectDetail?.seriesName }} 废品率详情
+              {{ processQualityModalRow.name }} · 产线明细
             </h3>
           </div>
 
-          <div v-if="defectDetail" class="defect-modal-body">
+          <div class="defect-modal-body">
             <div class="defect-modal-stats">
               <div class="stat-card">
-                <span class="stat-label">内废率</span>
-                <span class="stat-value" :style="{ color: INNER_COLOR }">
-                  {{ defectDetail.inner.toFixed(2) }}%
-                </span>
+                <span class="stat-label">合计问题数</span>
+                <span class="stat-value accent">{{ processQualityModalRow.issue }}</span>
               </div>
               <div class="stat-card">
-                <span class="stat-label">外废率</span>
-                <span class="stat-value" :style="{ color: OUTER_COLOR }">
-                  {{ defectDetail.outer.toFixed(2) }}%
-                </span>
+                <span class="stat-label">合计整改封闭数</span>
+                <span class="stat-value">{{ processQualityModalRow.closed }}</span>
               </div>
               <div class="stat-card">
-                <span class="stat-label">综合废品率</span>
-                <span class="stat-value accent">{{ defectDetail.total.toFixed(2) }}%</span>
+                <span class="stat-label">闭环率</span>
+                <span class="stat-value accent">
+                  {{ processQualityModalRow.issue ? ((processQualityModalRow.closed / processQualityModalRow.issue) * 100).toFixed(1) : '0.0' }}%
+                </span>
               </div>
             </div>
 
             <div class="defect-modal-meta">
-              <span>
-                系列：
-                <i
-                  class="series-dot"
-                  :style="{ borderColor: defectDetail.color, background: `${defectDetail.color}33` }"
-                ></i>
-                {{ defectDetail.seriesName }}
-              </span>
-              <span>口径：内废 + 外废 = 综合废品率</span>
+              <span>口径：造型 / 熔炼 / 清理三产线汇总</span>
             </div>
 
             <div class="defect-modal-table-wrap">
               <table class="defect-modal-table">
                 <thead>
                   <tr>
-                    <th>班组/工序</th>
-                    <th>内废率</th>
-                    <th>外废率</th>
-                    <th>综合废品率</th>
-                    <th>抽检数</th>
+                    <th>产线</th>
+                    <th>问题数</th>
+                    <th>整改封闭数</th>
+                    <th>闭环率</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="row in defectDetailRows" :key="row.team">
-                    <td>{{ row.team }}</td>
-                    <td class="num" :style="{ color: INNER_COLOR }">{{ row.inner }}%</td>
-                    <td class="num" :style="{ color: OUTER_COLOR }">{{ row.outer }}%</td>
-                    <td class="num accent">{{ row.total }}%</td>
-                    <td>{{ row.qty }}</td>
+                  <tr v-for="line in processQualityModalRow.lines" :key="line.name">
+                    <td>{{ line.name }}</td>
+                    <td class="num">{{ line.issue }}</td>
+                    <td class="num">{{ line.closed }}</td>
+                    <td class="num accent">
+                      {{ line.issue ? ((line.closed / line.issue) * 100).toFixed(1) : '0.0' }}%
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -1291,34 +1304,7 @@ function handleDefectChartClick(payload: unknown) {
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
 }
 
-/* 废品率分析：仅内废 / 外废图例（系列由标题 Tab 切换） */
-.defect-legend {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px 16px;
-  flex-shrink: 0;
-  margin-bottom: 2px;
-}
-
-.defect-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #a9c9d4;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.defect-legend-item .swatch {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
-  flex-shrink: 0;
-}
-
+/* 年度废品率图区域 */
 .defect-chart-area {
   min-height: 0;
   flex: 1;
@@ -1805,11 +1791,43 @@ function handleDefectChartClick(payload: unknown) {
   text-shadow: 0 0 8px rgba(31, 204, 255, 0.25);
 }
 
-/* 切换按钮样式 */
+/* 切换按钮样式：与成本/设备大屏一致（分段拼接，无 gap） */
 .tab-buttons {
   display: flex;
-  gap: 8px;
   margin-left: auto;
+  flex-shrink: 0;
+}
+
+.tab-button {
+  background: rgba(4, 24, 33, 0.88);
+  border: 1px solid rgba(0, 184, 225, 0.4);
+  color: #9cc8d5;
+  font-size: 12px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: all 0.3s;
+  white-space: nowrap;
+}
+
+.tab-button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.tab-button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.tab-button.active {
+  background: linear-gradient(180deg, rgba(0, 177, 220, 0.46), rgba(0, 101, 135, 0.34));
+  border-color: #26d5ff;
+  color: #effcff;
+  box-shadow: inset 0 0 10px rgba(38, 213, 255, 0.18);
+}
+
+.tab-button:hover {
+  color: #effcff;
+  background: linear-gradient(180deg, rgba(0, 177, 220, 0.46), rgba(0, 101, 135, 0.34));
+  border-color: #26d5ff;
 }
 
 /* 主要产品质量情况：表头固定 + 内容自动上滚 */
@@ -1825,7 +1843,7 @@ function handleDefectChartClick(payload: unknown) {
 
 .product-table-head {
   display: grid;
-  grid-template-columns: 1.2fr 0.9fr 1.2fr 0.9fr 0.9fr;
+  grid-template-columns: 0.55fr 1.2fr 0.9fr 1.2fr 0.95fr;
   flex-shrink: 0;
   background: rgba(0, 143, 184, 0.28);
   border-bottom: 1px solid rgba(0, 192, 235, 0.44);
@@ -1868,7 +1886,7 @@ function handleDefectChartClick(payload: unknown) {
 
 .product-table-row {
   display: grid;
-  grid-template-columns: 1.2fr 0.9fr 1.2fr 0.9fr 0.9fr;
+  grid-template-columns: 0.55fr 1.2fr 0.9fr 1.2fr 0.95fr;
   align-items: center;
   border-bottom: 1px solid rgba(0, 154, 197, 0.16);
   background: rgba(5, 27, 37, 0.72);
@@ -1905,6 +1923,12 @@ function handleDefectChartClick(payload: unknown) {
   color: #ffd52a;
 }
 
+.product-table-row .rank {
+  color: #ffd91a;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .product-table-track {
     animation: none;
@@ -1915,14 +1939,21 @@ function handleDefectChartClick(payload: unknown) {
   color: #9cc8d5 !important;
   background: rgba(4, 24, 33, 0.88) !important;
   border: 1px solid rgba(0, 184, 225, 0.4) !important;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 11px;
+  padding: 6px 12px !important;
+  border-radius: 0 !important;
+  font-size: 12px !important;
   cursor: pointer;
   transition: all 0.3s ease;
-  min-width: 50px;
   text-align: center;
   white-space: nowrap;
+}
+
+.dashboard-container .tab-button:first-child {
+  border-radius: 4px 0 0 4px !important;
+}
+
+.dashboard-container .tab-button:last-child {
+  border-radius: 0 4px 4px 0 !important;
 }
 
 .dashboard-container .tab-button:hover,
@@ -1933,19 +1964,11 @@ function handleDefectChartClick(payload: unknown) {
   box-shadow: inset 0 0 10px rgba(38, 213, 255, 0.18);
 }
 
-/* 废品率分析：标题右侧产品系列 tab（更紧凑，避免挤出面板） */
-.dashboard-container .defect-series-tabs {
-  gap: 4px;
-  flex-shrink: 1;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.dashboard-container .defect-series-tabs .tab-button {
-  min-width: 0;
-  padding: 3px 6px;
-  font-size: 10px;
-  flex-shrink: 0;
+.dashboard-container .tab-buttons {
+  display: flex !important;
+  margin-left: auto !important;
+  flex-shrink: 0 !important;
+  gap: 0 !important;
 }
 
 /* 质量指标tab样式 */

@@ -69,10 +69,16 @@
     <a-card :bordered="false" class="table-card">
       <a-tabs v-model:activeKey="activeLine" @change="handleLineChange">
         <template #tabBarExtraContent>
-          <a-button type="primary" @click="handleExport">
-            <ExportOutlined />
-            导出
-          </a-button>
+          <a-space :size="8">
+            <a-button type="primary" ghost @click="handleReform">
+              <SwapOutlined />
+              改制
+            </a-button>
+            <a-button type="primary" @click="handleExport">
+              <ExportOutlined />
+              导出
+            </a-button>
+          </a-space>
         </template>
         <a-tab-pane
           v-for="line in lineOptions"
@@ -84,7 +90,7 @@
             :data-source="dataSource"
             :loading="loading"
             :pagination="pagination"
-            :scroll="{ x: 2100 }"
+            :scroll="{ x: 2200 }"
             @change="handleTableChange"
           >
             <template #bodyCell="{ column, record }">
@@ -99,17 +105,22 @@
                 </span>
               </template>
               <template v-else-if="column.key === 'action'">
-                <a-button
-                  v-if="activeLine === 'ALL'"
-                  type="link"
-                  size="small"
-                  @click="handleViewAllDetail(record)"
-                >
-                  明细
-                </a-button>
-                <a-button v-else type="link" size="small" @click="handleViewDetail(record)">
-                  明细
-                </a-button>
+                <a-space>
+                  <a-button
+                    v-if="activeLine === 'ALL'"
+                    type="link"
+                    size="small"
+                    @click="handleViewAllDetail(record)"
+                  >
+                    明细
+                  </a-button>
+                  <a-button v-else type="link" size="small" @click="handleViewDetail(record)">
+                    明细
+                  </a-button>
+                  <a-button type="link" size="small" @click="handleViewReformRecords(record)">
+                    改制记录
+                  </a-button>
+                </a-space>
               </template>
             </template>
             <template #summary>
@@ -165,6 +176,106 @@
       </template>
     </a-modal>
 
+    <!-- 件号改制弹窗 -->
+    <a-modal
+      v-model:open="reformModalVisible"
+      title="件号改制"
+      :width="600"
+      @ok="handleReformSubmit"
+      @cancel="handleReformCancel"
+      ok-text="确定"
+      cancel-text="取消"
+    >
+      <a-form
+        :label-col="{ span: 8 }"
+        :wrapper-col="{ span: 14 }"
+      >
+        <a-form-item label="产线" required>
+          <a-select
+            v-if="activeLine === 'ALL'"
+            v-model:value="reformFormData.lineCode"
+            placeholder="请选择产线"
+          >
+            <a-select-option
+              v-for="line in lineOptions.filter(l => l.value !== 'ALL')"
+              :key="line.value"
+              :value="line.value"
+            >
+              {{ line.label }}
+            </a-select-option>
+          </a-select>
+          <a-input v-else :value="reformLineName" disabled />
+        </a-form-item>
+        <a-form-item label="改制件号" required>
+          <a-select
+            v-model:value="reformFormData.reformPartNo"
+            placeholder="请选择"
+            show-search
+            :filter-option="filterOption"
+            @change="handleReformPartChange"
+          >
+            <a-select-option v-for="p in reformPartOptions" :key="p" :value="p">
+              {{ p }}
+            </a-select-option>
+          </a-select>
+        </a-form-item>
+        <a-form-item label="产品系列">
+          <a-input :value="reformPartSeries" disabled />
+        </a-form-item>
+        <a-form-item label="毛坯名称">
+          <a-input :value="reformPartName" disabled />
+        </a-form-item>
+        <a-form-item label="投料件号" required>
+          <a-select
+            v-model:value="reformFormData.feedPartNo"
+            placeholder="请选择"
+            show-search
+            :filter-option="filterOption"
+          >
+            <a-select-option v-for="p in reformFeedOptions" :key="p" :value="p">
+              {{ p }}
+            </a-select-option>
+          </a-select>
+        </a-form-item>
+        <a-form-item label="产品系列">
+          <a-input :value="reformFeedSeries" disabled />
+        </a-form-item>
+        <a-form-item label="毛坯名称">
+          <a-input :value="reformFeedName" disabled />
+        </a-form-item>
+        <a-form-item label="数量" required>
+          <a-input-number
+            v-model:value="reformFormData.quantity"
+            placeholder="请输入"
+            :min="1"
+            :precision="0"
+            style="width: 100%"
+          />
+        </a-form-item>
+      </a-form>
+    </a-modal>
+
+    <!-- 改制记录弹窗 -->
+    <a-modal
+      v-model:open="reformRecordModalVisible"
+      title="改制记录"
+      :width="900"
+      @cancel="handleReformRecordClose"
+    >
+      <a-table
+        :columns="reformRecordColumns"
+        :data-source="reformRecordList"
+        :pagination="false"
+        :scroll="{ x: 800 }"
+        :locale="{ emptyText: '暂无改制记录' }"
+        size="middle"
+        row-key="key"
+      />
+      <template #footer>
+        <a-button type="primary" @click="handleReformRecordClose">关闭</a-button>
+      </template>
+    </a-modal>
+
     <!-- 总览Tab明细弹窗（各产线汇总） -->
     <a-modal
       v-model:open="allDetailModalVisible"
@@ -210,7 +321,7 @@ import type { Dayjs } from 'dayjs'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
 import { message } from 'ant-design-vue'
-import { SearchOutlined, ReloadOutlined, ExportOutlined } from '@ant-design/icons-vue'
+import { SearchOutlined, ReloadOutlined, ExportOutlined, SwapOutlined } from '@ant-design/icons-vue'
 import * as XLSX from 'xlsx'
 
 dayjs.locale('zh-cn')
@@ -231,6 +342,7 @@ interface WipSummaryData {
   cumulativeExternalScrap: number
   cumulativeBuyBack: number
   cumulativeReinspectionScrap: number
+  reformQuantity: number
   wipQuantity: number
   finishedQuantity: number
   wipWeightKg: number
@@ -274,6 +386,7 @@ interface OverviewDetail {
   cumulativeExternalScrap: number
   cumulativeBuyBack: number
   cumulativeReinspectionScrap: number
+  reformQuantity: number
   wipQuantity: number
   wipWeightKg: number
   finishedWeightKg: number
@@ -288,6 +401,10 @@ const lineOptions = [
   { label: '造型三线HWS清理', value: 'LINE-03' },
   { label: '总览', value: 'ALL' }
 ]
+
+const lineNameMap: Record<string, string> = Object.fromEntries(
+  lineOptions.map(line => [line.value, line.label])
+)
 
 // 系列名称选项
 const seriesOptions = ['WP12', 'WP13']
@@ -343,6 +460,7 @@ const quantityKeys = [
   'cumulativeExternalScrap',
   'cumulativeBuyBack',
   'cumulativeReinspectionScrap',
+  'reformQuantity',
   'wipQuantity',
   'finishedQuantity',
   'processWipQuantity'
@@ -373,13 +491,14 @@ const columns = [
   { title: '累计外废', dataIndex: 'cumulativeExternalScrap', key: 'cumulativeExternalScrap', width: 110 },
   { title: '累计回购', dataIndex: 'cumulativeBuyBack', key: 'cumulativeBuyBack', width: 110 },
   { title: '累计二次检验报废', dataIndex: 'cumulativeReinspectionScrap', key: 'cumulativeReinspectionScrap', width: 150 },
+  { title: '改制数量', dataIndex: 'reformQuantity', key: 'reformQuantity', width: 110 },
   { title: '在制品数量', dataIndex: 'wipQuantity', key: 'wipQuantity', width: 120 },
   { title: '成品数量', dataIndex: 'finishedQuantity', key: 'finishedQuantity', width: 110 },
   { title: '在制重量(kg)', dataIndex: 'wipWeightKg', key: 'wipWeightKg', width: 130 },
   { title: '成品重量(kg)', dataIndex: 'finishedWeightKg', key: 'finishedWeightKg', width: 130 },
   { title: '工序在制数量', dataIndex: 'processWipQuantity', key: 'processWipQuantity', width: 130 },
   { title: '工序在制重量(kg)', dataIndex: 'processWipWeightKg', key: 'processWipWeightKg', width: 150 },
-  { title: '操作', key: 'action', width: 100, fixed: 'right' as const }
+  { title: '操作', key: 'action', width: 180, fixed: 'right' as const }
 ]
 
 // 模拟数据（按产线分组）
@@ -401,6 +520,7 @@ const mockDataByLine: Record<string, WipSummaryData[]> = {
       cumulativeExternalScrap: 0,
       cumulativeBuyBack: 0,
       cumulativeReinspectionScrap: 0,
+      reformQuantity: 0,
       wipQuantity: 34,
       finishedQuantity: 286,
       wipWeightKg: 8330,
@@ -424,6 +544,7 @@ const mockDataByLine: Record<string, WipSummaryData[]> = {
       cumulativeExternalScrap: 0,
       cumulativeBuyBack: 0,
       cumulativeReinspectionScrap: 0,
+      reformQuantity: 0,
       wipQuantity: 2,
       finishedQuantity: 16,
       wipWeightKg: 360,
@@ -447,6 +568,7 @@ const mockDataByLine: Record<string, WipSummaryData[]> = {
       cumulativeExternalScrap: 0,
       cumulativeBuyBack: 0,
       cumulativeReinspectionScrap: 0,
+      reformQuantity: 0,
       wipQuantity: 2,
       finishedQuantity: 56,
       wipWeightKg: 460,
@@ -472,6 +594,7 @@ const mockDataByLine: Record<string, WipSummaryData[]> = {
       cumulativeExternalScrap: 0,
       cumulativeBuyBack: 5,
       cumulativeReinspectionScrap: 1,
+      reformQuantity: 0,
       wipQuantity: 8,
       finishedQuantity: 118,
       wipWeightKg: 760,
@@ -495,6 +618,7 @@ const mockDataByLine: Record<string, WipSummaryData[]> = {
       cumulativeExternalScrap: 1,
       cumulativeBuyBack: 0,
       cumulativeReinspectionScrap: 0,
+      reformQuantity: 0,
       wipQuantity: 1,
       finishedQuantity: 44,
       wipWeightKg: 48,
@@ -520,6 +644,7 @@ const mockDataByLine: Record<string, WipSummaryData[]> = {
       cumulativeExternalScrap: 4,
       cumulativeBuyBack: 8,
       cumulativeReinspectionScrap: 2,
+      reformQuantity: 0,
       wipQuantity: 12,
       finishedQuantity: 188,
       wipWeightKg: 420,
@@ -543,6 +668,7 @@ const mockDataByLine: Record<string, WipSummaryData[]> = {
       cumulativeExternalScrap: 0,
       cumulativeBuyBack: 2,
       cumulativeReinspectionScrap: 0,
+      reformQuantity: 0,
       wipQuantity: 2,
       finishedQuantity: 85,
       wipWeightKg: 360,
@@ -900,6 +1026,7 @@ const allDetailColumns = [
   { title: '累计外废数量', dataIndex: 'cumulativeExternalScrap', key: 'cumulativeExternalScrap', width: 120 },
   { title: '累计回购数量', dataIndex: 'cumulativeBuyBack', key: 'cumulativeBuyBack', width: 120 },
   { title: '累计二次检验报废数量', dataIndex: 'cumulativeReinspectionScrap', key: 'cumulativeReinspectionScrap', width: 170 },
+  { title: '改制数量', dataIndex: 'reformQuantity', key: 'reformQuantity', width: 110 },
   { title: '在制品数量', dataIndex: 'wipQuantity', key: 'wipQuantity', width: 120 },
   { title: '在制重量(kg)', dataIndex: 'wipWeightKg', key: 'wipWeightKg', width: 130 },
   { title: '成品重量(kg)', dataIndex: 'finishedWeightKg', key: 'finishedWeightKg', width: 130 },
@@ -917,6 +1044,7 @@ const allDetailQuantityKeys = [
   'cumulativeExternalScrap',
   'cumulativeBuyBack',
   'cumulativeReinspectionScrap',
+  'reformQuantity',
   'wipQuantity',
   'processWipQuantity'
 ]
@@ -1039,6 +1167,7 @@ const handleViewAllDetail = (record: WipSummaryData) => {
           cumulativeExternalScrap: item.cumulativeExternalScrap,
           cumulativeBuyBack: item.cumulativeBuyBack,
           cumulativeReinspectionScrap: item.cumulativeReinspectionScrap,
+          reformQuantity: item.reformQuantity,
           wipQuantity: item.wipQuantity,
           wipWeightKg: item.wipWeightKg,
           finishedWeightKg: item.finishedWeightKg,
@@ -1055,6 +1184,248 @@ const handleViewAllDetail = (record: WipSummaryData) => {
 
 const handleAllDetailClose = () => {
   allDetailModalVisible.value = false
+}
+
+// ========== 改制功能 ==========
+interface ReformRecord {
+  key: string
+  lineCode: string
+  lineName: string
+  reformPartNo: string
+  reformPartName: string
+  feedPartNo: string
+  feedPartName: string
+  quantity: number
+  creator: string
+  createTime: string
+}
+
+const reformModalVisible = ref(false)
+const reformFormData = reactive({
+  lineCode: 'LINE-01',
+  reformPartNo: '' as string,
+  feedPartNo: '' as string,
+  quantity: undefined as number | undefined
+})
+const reformPartOptions = computed(() => blankPartOptions.map(item => item.partNo))
+const reformFeedOptions = computed(() => {
+  if (!reformFormData.reformPartNo) return blankPartOptions.map(item => item.partNo)
+  return blankPartOptions
+    .filter(item => item.partNo !== reformFormData.reformPartNo)
+    .map(item => item.partNo)
+})
+
+const reformLineName = computed(() => {
+  const code = activeLine.value === 'ALL' ? reformFormData.lineCode : activeLine.value
+  return lineNameMap[code] || code
+})
+
+const reformPartSeries = computed(() => {
+  const part = blankPartOptions.find(item => item.partNo === reformFormData.reformPartNo)
+  return part ? part.series : ''
+})
+const reformPartName = computed(() => {
+  const part = blankPartOptions.find(item => item.partNo === reformFormData.reformPartNo)
+  return part ? part.name : ''
+})
+const reformFeedSeries = computed(() => {
+  const part = blankPartOptions.find(item => item.partNo === reformFormData.feedPartNo)
+  return part ? part.series : ''
+})
+const reformFeedName = computed(() => {
+  const part = blankPartOptions.find(item => item.partNo === reformFormData.feedPartNo)
+  return part ? part.name : ''
+})
+
+const handleReformPartChange = () => {
+  if (reformFormData.feedPartNo === reformFormData.reformPartNo) {
+    reformFormData.feedPartNo = ''
+  }
+}
+
+const handleReform = () => {
+  reformFormData.lineCode = activeLine.value === 'ALL' ? 'LINE-01' : activeLine.value
+  reformFormData.reformPartNo = ''
+  reformFormData.feedPartNo = ''
+  reformFormData.quantity = undefined
+  reformModalVisible.value = true
+}
+
+const handleReformSubmit = () => {
+  if (activeLine.value === 'ALL' && !reformFormData.lineCode) {
+    message.warning('请选择产线')
+    return
+  }
+  if (!reformFormData.reformPartNo) {
+    message.warning('请选择改制件号')
+    return
+  }
+  if (!reformFormData.feedPartNo) {
+    message.warning('请选择投料件号')
+    return
+  }
+  if (!reformFormData.quantity || reformFormData.quantity <= 0) {
+    message.warning('请输入有效的数量')
+    return
+  }
+  if (reformFormData.reformPartNo === reformFormData.feedPartNo) {
+    message.warning('改制件号与投料件号不能相同')
+    return
+  }
+
+  const qty = reformFormData.quantity
+  const lineCode = activeLine.value === 'ALL' ? reformFormData.lineCode : activeLine.value
+  const feedPartInfo = blankPartOptions.find(item => item.partNo === reformFormData.feedPartNo)
+  const reformPartInfo = blankPartOptions.find(item => item.partNo === reformFormData.reformPartNo)
+  const currentLineData = mockDataByLine[lineCode] || []
+
+  // 改制件号(A)：累计出产减去改制数；改制数量为负（与B互为相反数）
+  const aRecord = currentLineData.find(
+    item => item.blankPartNo === reformFormData.reformPartNo
+  )
+  if (aRecord) {
+    aRecord.cumulativeOutput -= qty
+    aRecord.qualifiedOutput -= qty
+    aRecord.reformQuantity -= qty
+  } else {
+    currentLineData.unshift({
+      key: `reform-a-${Date.now()}`,
+      lineCode,
+      lineName: lineNameMap[lineCode] || lineCode,
+      productSeries: reformPartInfo?.series || '',
+      blankPartNo: reformFormData.reformPartNo,
+      blankName: reformPartInfo?.name || '',
+      cumulativeOutput: -qty,
+      qualifiedOutput: -qty,
+      cumulativeInbound: 0,
+      qualifiedInbound: 0,
+      cumulativeFineClean: 0,
+      cumulativeInternalScrap: 0,
+      cumulativeExternalScrap: 0,
+      cumulativeBuyBack: 0,
+      cumulativeReinspectionScrap: 0,
+      reformQuantity: -qty,
+      wipQuantity: 0,
+      finishedQuantity: 0,
+      wipWeightKg: 0,
+      finishedWeightKg: 0,
+      processWipQuantity: 0,
+      processWipWeightKg: 0
+    })
+  }
+
+  // 投料件号(B)：累计入库加上改制数；改制数量为正，与A互为相反数
+  const bRecord = currentLineData.find(
+    item => item.blankPartNo === reformFormData.feedPartNo
+  )
+  if (bRecord) {
+    bRecord.cumulativeInbound += qty
+    bRecord.qualifiedInbound += qty
+    bRecord.reformQuantity += qty
+  } else {
+    const unitWeight = feedPartInfo?.unitWeightKg || 0
+    currentLineData.unshift({
+      key: `reform-b-${Date.now()}`,
+      lineCode,
+      lineName: lineNameMap[lineCode] || lineCode,
+      productSeries: feedPartInfo?.series || '',
+      blankPartNo: reformFormData.feedPartNo,
+      blankName: feedPartInfo?.name || '',
+      cumulativeOutput: 0,
+      qualifiedOutput: 0,
+      cumulativeInbound: qty,
+      qualifiedInbound: qty,
+      cumulativeFineClean: 0,
+      cumulativeInternalScrap: 0,
+      cumulativeExternalScrap: 0,
+      cumulativeBuyBack: 0,
+      cumulativeReinspectionScrap: 0,
+      reformQuantity: qty,
+      wipQuantity: qty,
+      finishedQuantity: 0,
+      wipWeightKg: qty * unitWeight,
+      finishedWeightKg: 0,
+      processWipQuantity: qty,
+      processWipWeightKg: qty * unitWeight
+    })
+  }
+
+  reformRecords.value.unshift({
+    key: `fr-${Date.now()}`,
+    lineCode,
+    lineName: lineNameMap[lineCode] || lineCode,
+    reformPartNo: reformFormData.reformPartNo,
+    reformPartName: reformPartInfo?.name || '',
+    feedPartNo: reformFormData.feedPartNo,
+    feedPartName: feedPartInfo?.name || '',
+    quantity: qty,
+    creator: 'admin',
+    createTime: dayjs().format('YYYY-MM-DD HH:mm:ss')
+  })
+
+  message.success(
+    `改制成功：${reformFormData.reformPartNo} 改制数量 -${qty}，${reformFormData.feedPartNo} 改制数量 +${qty}`
+  )
+  reformModalVisible.value = false
+  loadData()
+}
+
+const handleReformCancel = () => {
+  reformModalVisible.value = false
+}
+
+// ========== 改制记录 ==========
+const reformRecords = ref<ReformRecord[]>([
+  {
+    key: 'fr-1',
+    lineCode: 'LINE-02',
+    lineName: '造型三线KW清理',
+    reformPartNo: '612630020001R',
+    reformPartName: '气缸盖毛坯',
+    feedPartNo: '612630010001R',
+    feedPartName: '气缸体毛坯',
+    quantity: 5,
+    creator: '张三',
+    createTime: '2026-08-09 10:20:00'
+  },
+  {
+    key: 'fr-2',
+    lineCode: 'LINE-03',
+    lineName: '造型三线HWS清理',
+    reformPartNo: '1003449777R',
+    reformPartName: '齿轮室毛坯',
+    feedPartNo: '1012995998R',
+    feedPartName: '机体毛坯',
+    quantity: 3,
+    creator: '李强',
+    createTime: '2026-08-10 15:40:00'
+  }
+])
+
+const reformRecordModalVisible = ref(false)
+const reformRecordList = ref<ReformRecord[]>([])
+const reformRecordColumns = [
+  { title: '产线', dataIndex: 'lineName', key: 'lineName', width: 160 },
+  { title: '改制件号', dataIndex: 'reformPartNo', key: 'reformPartNo', width: 150 },
+  { title: '改制件名称', dataIndex: 'reformPartName', key: 'reformPartName', width: 130 },
+  { title: '投料件号', dataIndex: 'feedPartNo', key: 'feedPartNo', width: 150 },
+  { title: '投料件名称', dataIndex: 'feedPartName', key: 'feedPartName', width: 130 },
+  { title: '数量', dataIndex: 'quantity', key: 'quantity', width: 90 },
+  { title: '操作人', dataIndex: 'creator', key: 'creator', width: 100 },
+  { title: '操作时间', dataIndex: 'createTime', key: 'createTime', width: 170 }
+]
+
+const handleViewReformRecords = (record: WipSummaryData) => {
+  reformRecordList.value = reformRecords.value.filter(
+    item =>
+      item.reformPartNo === record.blankPartNo ||
+      item.feedPartNo === record.blankPartNo
+  )
+  reformRecordModalVisible.value = true
+}
+
+const handleReformRecordClose = () => {
+  reformRecordModalVisible.value = false
 }
 
 const formatNumber = (value: number) => {

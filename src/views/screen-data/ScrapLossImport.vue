@@ -1,55 +1,11 @@
 <template>
   <div class="scrap-loss-import">
-    <!-- 筛选操作区 -->
-    <a-card :bordered="false" class="filter-card">
-      <a-row align="middle" justify="space-between">
-        <a-col>
-          <a-form layout="inline" :model="searchForm">
-            <a-form-item label="年度范围">
-              <a-space :size="8">
-                <a-select
-                  v-model:value="searchForm.yearFrom"
-                  placeholder="开始年份"
-                  style="width: 140px"
-                >
-                  <a-select-option v-for="y in yearOptions" :key="y" :value="y">
-                    {{ y }}年
-                  </a-select-option>
-                </a-select>
-                <span>至</span>
-                <a-select
-                  v-model:value="searchForm.yearTo"
-                  placeholder="结束年份"
-                  style="width: 140px"
-                >
-                  <a-select-option v-for="y in yearOptions" :key="y" :value="y">
-                    {{ y }}年
-                  </a-select-option>
-                </a-select>
-              </a-space>
-            </a-form-item>
-          </a-form>
-        </a-col>
-        <a-col>
-          <a-space :size="8">
-            <a-button type="primary" @click="handleSearch">
-              <SearchOutlined />
-              查询
-            </a-button>
-            <a-button @click="handleReset">
-              <ReloadOutlined />
-              重置
-            </a-button>
-          </a-space>
-        </a-col>
-      </a-row>
-    </a-card>
-
     <!-- 报表卡片：操作按钮在表格上方左侧 -->
     <a-card :bordered="false" class="report-card">
       <div class="table-toolbar">
         <div class="table-actions">
           <a-tabs v-model:activeKey="dimKey" class="inline-tabs">
+            <a-tab-pane key="plant" tab="厂区" />
             <a-tab-pane key="line" tab="产线" />
             <a-tab-pane key="material" tab="材质" />
             <a-tab-pane key="product" tab="主要产品系列" />
@@ -76,12 +32,12 @@
         :data-source="tableData"
         :pagination="false"
         row-key="key"
-        :scroll="{ x: 1200 }"
+        :scroll="{ x: dimKey === 'plant' ? 1400 : 1200 }"
         size="middle"
         bordered
       >
         <template #bodyCell="{ column, record }">
-          <template v-if="column.key.startsWith('c')">
+          <template v-if="column.key.startsWith('c') || column.key === 'target'">
             <span :class="{ 'zero-value': !record[column.key] }">
               {{ formatValue(record[column.key]) }}
             </span>
@@ -134,8 +90,6 @@
 import { ref, reactive, computed } from 'vue'
 import { message } from 'ant-design-vue'
 import {
-  SearchOutlined,
-  ReloadOutlined,
   UploadOutlined,
   DownloadOutlined,
   ExportOutlined
@@ -143,14 +97,20 @@ import {
 import * as XLSX from 'xlsx'
 
 // ========== 常量：与质量大屏「吨均废品损失」一致 ==========
-// 厂区由全局组织切换代表，不在本页维护导入
 const unit = '元/吨'
 const metricLabel = '吨均废品损失'
 const STORAGE_KEY = 'mes_screen_data_scrap_loss'
 
-type DimKey = 'line' | 'material' | 'product'
+type DimKey = 'plant' | 'line' | 'material' | 'product'
+
+const monthLabels = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
 const dimMeta: Record<DimKey, { label: string; firstCol: string; names: string[] }> = {
+  plant: {
+    label: '厂区',
+    firstCol: '年份',
+    names: []
+  },
   line: {
     label: '产线',
     firstCol: '产线',
@@ -175,7 +135,7 @@ const dimMeta: Record<DimKey, { label: string; firstCol: string; names: string[]
   }
 }
 
-const dimKey = ref<DimKey>('line')
+const dimKey = ref<DimKey>('plant')
 
 const yearOptions = (() => {
   const y = new Date().getFullYear()
@@ -186,37 +146,17 @@ const dimLabel = computed(() => dimMeta[dimKey.value].label)
 const rowNames = computed(() => dimMeta[dimKey.value].names)
 const firstCol = computed(() => dimMeta[dimKey.value].firstCol)
 
-// ========== 查询表单 ==========
-const searchForm = reactive({
-  yearFrom: yearOptions[0],
-  yearTo: yearOptions[yearOptions.length - 1]
-})
+const activeYears = computed(() => yearOptions)
 
-const activeYears = computed(() => {
-  const from = yearOptions.indexOf(searchForm.yearFrom)
-  const to = yearOptions.indexOf(searchForm.yearTo)
-  const [a, b] = from >= 0 && to >= 0 && from <= to ? [from, to] : [0, yearOptions.length - 1]
-  return yearOptions.slice(a, b + 1)
-})
-
-const handleSearch = () => {
-  // 年度范围变化后由 computed 自动刷新表格
+/** 厂区 Tab：年份 → { 12 月, 目标值 }（无厂区字段）；其他维度：名称 → 年份 → 数值 */
+type PlantYearRow = { months: number[]; target: number }
+type LossStore = {
+  plant: Record<string, PlantYearRow>
+  line: Record<string, Record<string, number>>
+  material: Record<string, Record<string, number>>
+  product: Record<string, Record<string, number>>
 }
 
-const handleReset = () => {
-  searchForm.yearFrom = yearOptions[0]
-  searchForm.yearTo = yearOptions[yearOptions.length - 1]
-  handleSearch()
-}
-
-/**
- * 数据来源：Excel 导入后写入本地。
- * dim → 维度名 → 年份 → 元/吨
- * 供质量大屏 QualityDashboard「吨均废品损失」读取
- */
-type LossStore = Record<DimKey, Record<string, Record<string, number>>>
-
-/** 默认近 6 年数据 */
 function buildFromYears(
   names: string[],
   yearData: Record<string, number[]>
@@ -229,7 +169,6 @@ function buildFromYears(
   names.forEach((name, i) => {
     out[name] = {}
     years.forEach((y, yi) => {
-      // yearData 为按年的维度值数组：yearData[yi][i]，缺省用最后一年或基准
       const row = yearData[yi] ?? yearData[yearData.length - 1] ?? []
       out[name][y] = row[i] ?? 0
     })
@@ -237,8 +176,23 @@ function buildFromYears(
   return out
 }
 
+function defaultPlantStore(): LossStore['plant'] {
+  const out: LossStore['plant'] = {}
+  const base = 3000
+  yearOptions.forEach((y, yi) => {
+    const months = monthLabels.map((_, mi) => {
+      const seed = yi * 13 + mi + Number(y)
+      return Math.round((base + Math.sin(seed * 0.5) * 80 + mi * 2) * 10) / 10
+    })
+    out[y] = {
+      months,
+      target: Math.round(base * 1.05 * 10) / 10
+    }
+  })
+  return out
+}
+
 function defaultStore(): LossStore {
-  // 每年一组维度值（6 年）
   const lineYears = [
     [2860, 3120, 3050, 2780, 3240, 2980],
     [2940, 3180, 3110, 2850, 3300, 3040],
@@ -265,6 +219,7 @@ function defaultStore(): LossStore {
   ]
 
   return {
+    plant: defaultPlantStore(),
     line: buildFromYears(dimMeta.line.names, lineYears),
     material: buildFromYears(dimMeta.material.names, materialYears),
     product: buildFromYears(dimMeta.product.names, productYears)
@@ -275,9 +230,34 @@ function loadStore(): LossStore {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
-      const parsed = JSON.parse(raw) as LossStore
-      if (parsed && parsed.line && parsed.material && parsed.product) {
-        return parsed
+      const parsed = JSON.parse(raw) as Partial<LossStore> & {
+        plant?: Record<string, unknown>
+      }
+      const def = defaultStore()
+      if (parsed && (parsed.line || parsed.plant)) {
+        // 兼容旧结构：plant 为 厂区→年份→row，迁移为 年份→row（取第一个厂区或按年合并）
+        let plant: LossStore['plant'] = { ...def.plant }
+        if (parsed.plant) {
+          const p = parsed.plant as Record<string, unknown>
+          const firstKey = Object.keys(p)[0]
+          if (firstKey && p[firstKey] && typeof p[firstKey] === 'object' && !('months' in (p[firstKey] as object))) {
+            // 旧：name → year → {months,target}
+            Object.values(p).forEach(byYear => {
+              Object.entries(byYear as Record<string, PlantYearRow>).forEach(([y, row]) => {
+                plant[y] = row
+              })
+            })
+          } else {
+            // 新：year → {months,target}
+            plant = { ...plant, ...(p as Record<string, PlantYearRow>) }
+          }
+        }
+        return {
+          plant,
+          line: { ...def.line, ...parsed.line },
+          material: { ...def.material, ...parsed.material },
+          product: { ...def.product, ...parsed.product }
+        }
       }
     }
   } catch {
@@ -293,27 +273,60 @@ function persistStore() {
 }
 
 // ========== 表格 ==========
-const columns = computed(() => [
-  { title: '序号', key: 'index', dataIndex: 'index', width: 70, align: 'center' },
-  {
-    title: firstCol.value,
-    key: 'name',
-    dataIndex: 'name',
-    width: 150,
-    fixed: 'left'
-  },
-  ...activeYears.value.map((y, i) => ({
-    title: `${y}年`,
-    key: `c${i + 1}`,
-    dataIndex: `c${i + 1}`,
-    width: 110,
-    align: 'center'
-  }))
-])
+const columns = computed(() => {
+  if (dimKey.value === 'plant') {
+    // 厂区 Tab：年份 + 12 个月 + 目标值（无厂区字段）
+    return [
+      { title: '序号', key: 'index', dataIndex: 'index', width: 60, align: 'center' },
+      { title: '年份', key: 'year', dataIndex: 'year', width: 100, align: 'center' },
+      ...monthLabels.map((m, i) => ({
+        title: m,
+        key: `c${i + 1}`,
+        dataIndex: `c${i + 1}`,
+        width: 80,
+        align: 'center'
+      })),
+      { title: '目标值', key: 'target', dataIndex: 'target', width: 100, align: 'center' }
+    ]
+  }
+  return [
+    { title: '序号', key: 'index', dataIndex: 'index', width: 70, align: 'center' },
+    {
+      title: firstCol.value,
+      key: 'name',
+      dataIndex: 'name',
+      width: 150,
+      fixed: 'left'
+    },
+    ...activeYears.value.map((y, i) => ({
+      title: `${y}年`,
+      key: `c${i + 1}`,
+      dataIndex: `c${i + 1}`,
+      width: 110,
+      align: 'center'
+    }))
+  ]
+})
 
 const tableData = computed(() => {
+  if (dimKey.value === 'plant') {
+    return activeYears.value.map((y, idx) => {
+      const item = store.plant[y]
+      const row: Record<string, any> = {
+        key: y,
+        index: idx + 1,
+        year: `${y}年`,
+        target: item?.target ?? 0
+      }
+      monthLabels.forEach((_, mi) => {
+        row[`c${mi + 1}`] = item?.months?.[mi] ?? 0
+      })
+      return row
+    })
+  }
+
   const years = activeYears.value
-  const map = store[dimKey.value]
+  const map = store[dimKey.value as 'line' | 'material' | 'product']
   return rowNames.value.map((name, idx) => {
     const row: Record<string, any> = {
       key: name,
@@ -336,10 +349,12 @@ const formatValue = (v: number | undefined) => {
 const importModalVisible = ref(false)
 const fileList = ref<any[]>([])
 
-const importTip = computed(
-  () =>
-    `导入【${dimLabel.value}】吨均废品损失，覆盖 ${activeYears.value[0]}年~${activeYears.value[activeYears.value.length - 1]}年 数据。列格式：${firstCol.value}、${activeYears.value.map(y => `${y}年`).join('、')}（${unit}）。导入后质量大屏「吨均废品损失」按此展示。`
-)
+const importTip = computed(() => {
+  if (dimKey.value === 'plant') {
+    return `导入【厂区】吨均废品损失：列含 年份、${monthLabels.join('、')}、目标值（${unit}）。行=年份。`
+  }
+  return `导入【${dimLabel.value}】吨均废品损失，覆盖 ${activeYears.value[0]}年~${activeYears.value[activeYears.value.length - 1]}年 数据。列格式：${firstCol.value}、${activeYears.value.map(y => `${y}年`).join('、')}（${unit}）。`
+})
 
 const handleImport = () => {
   fileList.value = []
@@ -379,31 +394,42 @@ const handleImportConfirm = () => {
       const years = activeYears.value
       const dim = dimKey.value
       const names = rowNames.value
-      const map = store[dim]
       const keyCol = firstCol.value
 
-      names.forEach(name => {
-        if (!map[name]) map[name] = {}
-      })
-
-      rows.forEach(row => {
-        const item = String(
-          row[keyCol] || row['产线'] || row['材质'] || row['产品系列'] || row['name'] || ''
-        ).trim()
-        if (!names.includes(item)) return
-        if (!map[item]) map[item] = {}
-        years.forEach(y => {
-          const v = Number(row[`${y}年`] ?? row[y])
-          if (!Number.isNaN(v) && (row[`${y}年`] !== undefined || row[y] !== undefined)) {
-            map[item][y] = v || 0
-          }
+      if (dim === 'plant') {
+        const plantMap = store.plant
+        rows.forEach(row => {
+          const year = String(row['年份'] ?? row['year'] ?? '').trim().replace(/年$/, '')
+          if (!year) return
+          const months = monthLabels.map((_, mi) => {
+            const v = Number(row[`${mi + 1}月`] ?? row[monthLabels[mi]] ?? 0)
+            return Number.isNaN(v) ? 0 : v
+          })
+          const target = Number(row['目标值'] ?? row['target'] ?? 0) || 0
+          plantMap[year] = { months, target }
         })
-      })
+      } else {
+        const map = store[dim as 'line' | 'material' | 'product']
+        names.forEach(name => {
+          if (!map[name]) map[name] = {}
+        })
+        rows.forEach(row => {
+          const item = String(
+            row[keyCol] || row['产线'] || row['材质'] || row['产品系列'] || row['name'] || ''
+          ).trim()
+          if (!names.includes(item)) return
+          if (!map[item]) map[item] = {}
+          years.forEach(y => {
+            const v = Number(row[`${y}年`] ?? row[y])
+            if (!Number.isNaN(v) && (row[`${y}年`] !== undefined || row[y] !== undefined)) {
+              map[item][y] = v || 0
+            }
+          })
+        })
+      }
 
       persistStore()
-      message.success(
-        `导入成功（${dimLabel.value}），共处理 ${rows.length} 行，质量大屏「吨均废品损失」将同步使用`
-      )
+      message.success(`导入成功（${dimLabel.value}），共处理 ${rows.length} 行`)
       importModalVisible.value = false
       fileList.value = []
     } catch {
@@ -415,9 +441,21 @@ const handleImportConfirm = () => {
 
 // ========== 模板下载 / 导出 ==========
 const buildSheetRows = () => {
+  if (dimKey.value === 'plant') {
+    const header = ['年份', ...monthLabels, '目标值']
+    const body: unknown[][] = activeYears.value.map(y => {
+      const item = store.plant[y]
+      return [
+        `${y}年`,
+        ...(item?.months ?? Array(12).fill(0)),
+        item?.target ?? 0
+      ]
+    })
+    return { header, body }
+  }
   const years = activeYears.value
   const names = rowNames.value
-  const map = store[dimKey.value]
+  const map = store[dimKey.value as 'line' | 'material' | 'product']
   const header = [firstCol.value, ...years.map(y => `${y}年`)]
   const body = names.map(name => [
     name,
@@ -451,11 +489,7 @@ const handleExport = () => {
 
 <style scoped>
 .scrap-loss-import {
-  /* 依赖 style.css 公共 filter-card / report-card */
-}
-
-.filter-card :deep(.ant-form-item) {
-  margin-bottom: 0;
+  /* 依赖 style.css 公共 report-card */
 }
 
 .table-toolbar {

@@ -133,7 +133,30 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
     '/screen-data/external-scrap-report': { title: '外部废品率报表', path: '/screen-data/external-scrap-report', icon: InboxOutlined },
     '/screen-data/casting-plating-rate': { title: '铸件刷镀率', path: '/screen-data/casting-plating-rate', icon: InboxOutlined },
     '/screen-data/test-fault-rate': { title: '试车故障率', path: '/screen-data/test-fault-rate', icon: InboxOutlined },
-    '/screen-data/scrap-loss': { title: '吨均废品损失', path: '/screen-data/scrap-loss', icon: InboxOutlined },
+    '/screen-data/scrap-loss': { title: '吨均废品损失', path: '/cost-indicators/scrap-loss', icon: InboxOutlined },
+    // 成本指标路径
+    '/cost-indicators': { title: '成本指标', path: '/cost-indicators/line-cost', icon: InboxOutlined },
+    '/cost-indicators/indicator-data': { title: '成本指标管理', path: '/cost-indicators/indicator-data', icon: InboxOutlined },
+    '/cost-indicators/line-cost': { title: '产线成本管理', path: '/cost-indicators/line-cost', icon: InboxOutlined },
+    '/cost-indicators/subject-cost': { title: '产线成本管理', path: '/cost-indicators/line-cost', icon: InboxOutlined },
+    '/cost-indicators/manufacturing-cost': { title: '制造成本管理', path: '/cost-indicators/manufacturing-cost', icon: InboxOutlined },
+    '/cost-indicators/scrap-loss': { title: '吨均废品损失', path: '/cost-indicators/scrap-loss', icon: InboxOutlined },
+    // 质量指标路径
+    '/quality-indicators': { title: '质量指标', path: '/quality-indicators/indicator-data', icon: InboxOutlined },
+    '/quality-indicators/indicator-data': { title: '年度废品率', path: '/quality-indicators/indicator-data', icon: InboxOutlined },
+    '/quality-indicators/zero-ppm': { title: '生产零公里PPM', path: '/quality-indicators/zero-ppm', icon: InboxOutlined },
+    '/quality-indicators/scrap-loss-total': { title: '废品损失总额', path: '/quality-indicators/scrap-loss-total', icon: InboxOutlined },
+    '/quality-indicators/process-quality': { title: '工艺质量分析', path: '/quality-indicators/process-quality', icon: InboxOutlined },
+    '/quality-indicators/series-scrap': { title: '系列废品率', path: '/quality-indicators/series-scrap/daji', icon: InboxOutlined },
+    '/quality-indicators/series-scrap/daji': { title: '大机废品率', path: '/quality-indicators/series-scrap/daji', icon: InboxOutlined },
+    '/quality-indicators/series-scrap/zhongsuji': { title: '中速机废品率', path: '/quality-indicators/series-scrap/zhongsuji', icon: InboxOutlined },
+    '/quality-indicators/series-scrap/boduian': { title: '博杜安废品率', path: '/quality-indicators/series-scrap/boduian', icon: InboxOutlined },
+    '/quality-indicators/series-scrap/zhongweichai': { title: '重潍柴废品率', path: '/quality-indicators/series-scrap/zhongweichai', icon: InboxOutlined },
+    // 人员指标路径
+    '/personnel-indicators': { title: '人员指标', path: '/personnel-indicators/position-stats', icon: InboxOutlined },
+    '/personnel-indicators/position-stats': { title: '人员岗位统计', path: '/personnel-indicators/position-stats', icon: InboxOutlined },
+    '/personnel-indicators/training-stats': { title: '人员培训统计', path: '/personnel-indicators/training-stats', icon: InboxOutlined },
+    '/personnel-indicators/multi-skill': { title: '多技能水平', path: '/personnel-indicators/multi-skill', icon: InboxOutlined },
     // 工艺管理路径
     '/craft': { title: '工艺管理', path: '/craft/common-sand-core', icon: ToolOutlined },
     '/craft/common-sand-core': { title: '通用砂芯配置', path: '/craft/common-sand-core', icon: ToolOutlined },
@@ -198,6 +221,21 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
     items.push(pathMap['/screen-data'])
   }
 
+  // 添加成本指标父级菜单
+  if (route.path.startsWith('/cost-indicators')) {
+    items.push(pathMap['/cost-indicators'])
+  }
+
+  // 添加质量指标父级菜单
+  if (route.path.startsWith('/quality-indicators')) {
+    items.push(pathMap['/quality-indicators'])
+  }
+
+  // 添加人员指标父级菜单
+  if (route.path.startsWith('/personnel-indicators')) {
+    items.push(pathMap['/personnel-indicators'])
+  }
+
   // 添加工艺管理父级菜单
   if (route.path.startsWith('/craft')) {
     items.push(pathMap['/craft'])
@@ -213,6 +251,10 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
     const item = pathMap[match.path]
     if (item) {
       items.push(item)
+    } else if (match.path.includes('series-scrap')) {
+      // 参数路由：用实际 path 匹配大机/中速机等
+      const leaf = pathMap[route.path]
+      if (leaf) items.push(leaf)
     }
   })
 

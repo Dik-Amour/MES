@@ -1,50 +1,5 @@
 <template>
   <div class="test-fault-rate-import">
-    <!-- 筛选操作区 -->
-    <a-card :bordered="false" class="filter-card">
-      <a-row align="middle" justify="space-between">
-        <a-col>
-          <a-form layout="inline" :model="searchForm">
-            <a-form-item label="年度范围">
-              <a-space :size="8">
-                <a-select
-                  v-model:value="searchForm.yearFrom"
-                  placeholder="开始年份"
-                  style="width: 140px"
-                >
-                  <a-select-option v-for="y in yearOptions" :key="y" :value="y">
-                    {{ y }}年
-                  </a-select-option>
-                </a-select>
-                <span>至</span>
-                <a-select
-                  v-model:value="searchForm.yearTo"
-                  placeholder="结束年份"
-                  style="width: 140px"
-                >
-                  <a-select-option v-for="y in yearOptions" :key="y" :value="y">
-                    {{ y }}年
-                  </a-select-option>
-                </a-select>
-              </a-space>
-            </a-form-item>
-          </a-form>
-        </a-col>
-        <a-col>
-          <a-space :size="8">
-            <a-button type="primary" @click="handleSearch">
-              <SearchOutlined />
-              查询
-            </a-button>
-            <a-button @click="handleReset">
-              <ReloadOutlined />
-              重置
-            </a-button>
-          </a-space>
-        </a-col>
-      </a-row>
-    </a-card>
-
     <!-- 报表卡片：操作按钮在表格上方左侧 -->
     <a-card :bordered="false" class="report-card">
       <div class="table-toolbar">
@@ -131,8 +86,6 @@
 import { ref, reactive, computed } from 'vue'
 import { message } from 'ant-design-vue'
 import {
-  SearchOutlined,
-  ReloadOutlined,
   UploadOutlined,
   DownloadOutlined,
   ExportOutlined
@@ -181,27 +134,7 @@ const rowNames = computed(() =>
 )
 
 // ========== 查询表单 ==========
-const searchForm = reactive({
-  yearFrom: yearOptions[0],
-  yearTo: yearOptions[yearOptions.length - 1]
-})
-
-const activeYears = computed(() => {
-  const from = yearOptions.indexOf(searchForm.yearFrom)
-  const to = yearOptions.indexOf(searchForm.yearTo)
-  const [a, b] = from >= 0 && to >= 0 && from <= to ? [from, to] : [0, yearOptions.length - 1]
-  return yearOptions.slice(a, b + 1)
-})
-
-const handleSearch = () => {
-  // 年度范围变化后由 computed 自动刷新表格
-}
-
-const handleReset = () => {
-  searchForm.yearFrom = yearOptions[0]
-  searchForm.yearTo = yearOptions[yearOptions.length - 1]
-  handleSearch()
-}
+const activeYears = computed(() => yearOptions)
 
 /**
  * 数据来源：Excel 导入后写入本地。
@@ -436,11 +369,7 @@ const handleExport = () => {
 
 <style scoped>
 .test-fault-rate-import {
-  /* 依赖 style.css 公共 filter-card / report-card */
-}
-
-.filter-card :deep(.ant-form-item) {
-  margin-bottom: 0;
+  /* 依赖 style.css 公共 report-card */
 }
 
 .table-toolbar {
