@@ -1,50 +1,5 @@
 <template>
   <div class="repair-cost-data-import">
-    <!-- 搜索栏：仅年度范围 -->
-    <a-card :bordered="false" class="filter-card">
-      <a-row align="middle" justify="space-between">
-        <a-col>
-          <a-form layout="inline">
-            <a-form-item label="年度范围">
-              <a-space :size="8">
-                <a-select
-                  v-model:value="yearFrom"
-                  placeholder="开始年份"
-                  style="width: 140px"
-                >
-                  <a-select-option v-for="y in yearOptions" :key="y" :value="y">
-                    {{ y }}年
-                  </a-select-option>
-                </a-select>
-                <span>至</span>
-                <a-select
-                  v-model:value="yearTo"
-                  placeholder="结束年份"
-                  style="width: 140px"
-                >
-                  <a-select-option v-for="y in yearOptions" :key="y" :value="y">
-                    {{ y }}年
-                  </a-select-option>
-                </a-select>
-              </a-space>
-            </a-form-item>
-          </a-form>
-        </a-col>
-        <a-col>
-          <a-space :size="8">
-            <a-button type="primary" @click="handleSearch">
-              <SearchOutlined />
-              搜索
-            </a-button>
-            <a-button @click="handleReset">
-              <ReloadOutlined />
-              重置
-            </a-button>
-          </a-space>
-        </a-col>
-      </a-row>
-    </a-card>
-
     <!-- 数据明细：厂区 / 产线 -->
     <a-card :bordered="false" class="table-card">
       <div class="table-toolbar">
@@ -155,9 +110,7 @@ import { message } from 'ant-design-vue'
 import {
   UploadOutlined,
   DownloadOutlined,
-  ExportOutlined,
-  ReloadOutlined,
-  SearchOutlined
+  ExportOutlined
 } from '@ant-design/icons-vue'
 import * as XLSX from 'xlsx'
 
@@ -198,25 +151,7 @@ const buildLineMonth = (bases: number[], ampRatio: number) => {
 }
 
 // ========== 查询 ==========
-const yearFrom = ref(yearOptions[0])
-const yearTo = ref(yearOptions[yearOptions.length - 1])
-
-const activeYears = computed(() => {
-  const from = yearOptions.indexOf(yearFrom.value)
-  const to = yearOptions.indexOf(yearTo.value)
-  const [a, b] = from >= 0 && to >= 0 && from <= to ? [from, to] : [0, yearOptions.length - 1]
-  return yearOptions.slice(a, b + 1)
-})
-
-const handleSearch = () => {
-  // 年度范围变化后由 computed activeYears 自动刷新表格
-}
-
-const handleReset = () => {
-  yearFrom.value = yearOptions[0]
-  yearTo.value = yearOptions[yearOptions.length - 1]
-  handleSearch()
-}
+const activeYears = computed(() => yearOptions)
 
 // ========== 数据存储（无厂区：组织由全局切换） ==========
 type DimKey = 'month' | 'line-month'
@@ -442,14 +377,6 @@ const handleExport = () => {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.filter-card {
-  margin-bottom: 0;
-}
-
-.filter-card :deep(.ant-form-item) {
-  margin-bottom: 0;
 }
 
 .table-toolbar {

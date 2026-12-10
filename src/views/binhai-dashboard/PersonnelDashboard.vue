@@ -18,7 +18,7 @@ const personnelIndicators: { label: string; value: string; unit: string; tone: s
   { label: '造型线人数', value: '128', unit: '人', tone: 'inbound' },
   { label: '清理线人数', value: '56', unit: '人', tone: 'output' },
   { label: '上机人数', value: '312', unit: '人', tone: 'inbound' },
-  { label: '人员利用率', value: '92.5', unit: '%', tone: 'inbound' }
+  { label: '人均培训学时', value: '36', unit: '学时', tone: 'inbound' }
 ]
 
 /** 产线人员排班统计：近 7 天 × 造型 / 熔炼 / 清理 */
@@ -54,21 +54,144 @@ const scheduleColorMap: Record<ScheduleLineKey, string> = {
   cleaning: '#4ee6a6'
 }
 
-/* 人员利用率 */
-type UtilScopeKey = 'plant' | 'line'
+/* 人均培训学时：1—12 月，纵轴学时 */
+const trainingMonths = [
+  '1月', '2月', '3月', '4月', '5月', '6月',
+  '7月', '8月', '9月', '10月', '11月', '12月'
+]
+const trainingHoursData = [28, 32, 30, 35, 33, 36, 38, 37, 40, 39, 41, 42]
 
-const utilizationScopeTabs: { key: UtilScopeKey; label: string }[] = [
-  { key: 'plant', label: '分厂' },
-  { key: 'line', label: '产线' }
+/* 技能水平分析 */
+type SkillLevelTab = 'multi' | 'team'
+
+const skillLevelTabs: { key: SkillLevelTab; label: string }[] = [
+  { key: 'multi', label: '多技能水平' },
+  { key: 'team', label: '班组技能' }
 ]
 
-const plantUtilizationData = [91.2, 92.5, 90.8, 93.1, 92.0, 88.6, 89.4]
+const multiSkillMonths = trainingMonths
+/** 人均技能数（个/人） */
+const multiSkillData = [2.6, 2.7, 2.8, 2.9, 3.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7]
 
-const lineUtilizationSeries = [
-  { name: '造型', color: '#31d7ff', data: [93.5, 94.2, 92.8, 94.8, 93.6, 90.2, 91.0] },
-  { name: '熔炼', color: '#ffd52a', data: [90.8, 91.5, 89.6, 92.0, 91.2, 87.8, 88.5] },
-  { name: '清理', color: '#4ee6a6', data: [89.2, 90.4, 88.6, 91.1, 90.0, 86.5, 87.2] }
+interface TeamSkillRow {
+  /** 产线 */
+  line: string
+  /** 班组名称 */
+  team: string
+  /** 人数 */
+  headcount: number
+  /** 技能数（人均或合计技能项） */
+  skills: number
+}
+
+const teamSkillRows: TeamSkillRow[] = [
+  { line: '造型', team: '造型一班', headcount: 32, skills: 12 },
+  { line: '造型', team: '造型二班', headcount: 30, skills: 10 },
+  { line: '熔炼', team: '熔炼一班', headcount: 24, skills: 9 },
+  { line: '熔炼', team: '熔炼二班', headcount: 22, skills: 8 },
+  { line: '清理', team: '清理一班', headcount: 20, skills: 11 },
+  { line: '清理', team: '清理二班', headcount: 18, skills: 7 },
+  { line: '制芯', team: '制芯一班', headcount: 16, skills: 6 },
+  { line: '造型', team: '造型三班', headcount: 28, skills: 9 },
+  { line: '熔炼', team: '熔炼三班', headcount: 21, skills: 7 },
+  { line: '清理', team: '清理三班', headcount: 19, skills: 8 },
+  { line: '制芯', team: '制芯二班', headcount: 15, skills: 5 },
+  { line: '造型', team: '造型四班', headcount: 26, skills: 11 }
 ]
+
+const teamSkillScrollRows = computed(() => [...teamSkillRows, ...teamSkillRows])
+
+/** 班组人员技能明细（弹框） */
+interface TeamMemberSkill {
+  name: string
+  skills: number
+  /** 技能名称列表，超长省略，悬浮展示全部 */
+  skillNames: string[]
+}
+
+const teamMemberSkills: Record<string, TeamMemberSkill[]> = {
+  造型一班: [
+    { name: '刘强', skills: 18, skillNames: ['造型操作', '制芯', '行车操作', '质量检验', '设备点检', '多能工'] },
+    { name: '陈杰', skills: 14, skillNames: ['制芯', '造型操作', '清理', '质量检验'] },
+    { name: '郑凯', skills: 12, skillNames: ['造型操作', '行车操作', '质量检验'] },
+    { name: '徐静', skills: 10, skillNames: ['质量检验', '造型操作', '多能工'] },
+    { name: '林峰', skills: 8, skillNames: ['造型操作', '清理'] }
+  ],
+  造型二班: [
+    { name: '赵敏', skills: 15, skillNames: ['造型操作', '制芯', '行车操作', '质量检验', '多能工'] },
+    { name: '何丽', skills: 8, skillNames: ['行车操作', '质量检验'] },
+    { name: '黄伟', skills: 10, skillNames: ['造型操作', '清理', '质量检验'] },
+    { name: '孙芳', skills: 11, skillNames: ['质量检验', '造型操作', '多能工'] }
+  ],
+  熔炼一班: [
+    { name: '王磊', skills: 16, skillNames: ['熔炼工艺', '设备点检', '行车操作', '质量检验', '多能工'] },
+    { name: '李娜', skills: 13, skillNames: ['熔炼工艺', '质量检验', '多能工'] },
+    { name: '朱鹏', skills: 9, skillNames: ['设备点检', '熔炼工艺'] },
+    { name: '高翔', skills: 7, skillNames: ['熔炼工艺', '行车操作'] }
+  ],
+  熔炼二班: [
+    { name: '马超', skills: 11, skillNames: ['熔炼工艺', '设备点检', '质量检验'] },
+    { name: '胡兵', skills: 9, skillNames: ['行车操作', '熔炼工艺'] },
+    { name: '罗敏', skills: 7, skillNames: ['质量检验', '多能工'] }
+  ],
+  清理一班: [
+    { name: '吴涛', skills: 12, skillNames: ['清理', '打磨', '电焊维修', '质量检验'] },
+    { name: '周浩', skills: 13, skillNames: ['电焊维修', '清理', '打磨', '多能工'] },
+    { name: '徐静', skills: 10, skillNames: ['清理', '质量检验'] }
+  ],
+  清理二班: [
+    { name: '林峰', skills: 8, skillNames: ['清理', '打磨'] },
+    { name: '何丽', skills: 8, skillNames: ['打磨', '质量检验'] },
+    { name: '高翔', skills: 7, skillNames: ['清理', '行车操作'] }
+  ],
+  制芯一班: [
+    { name: '周浩', skills: 13, skillNames: ['制芯', '设备点检', '造型操作', '多能工'] },
+    { name: '马超', skills: 11, skillNames: ['制芯', '质量检验'] },
+    { name: '胡兵', skills: 9, skillNames: ['设备点检', '制芯'] }
+  ],
+  造型三班: [
+    { name: '陈杰', skills: 14, skillNames: ['造型操作', '制芯', '清理', '质量检验'] },
+    { name: '郑凯', skills: 12, skillNames: ['造型操作', '行车操作', '质量检验'] },
+    { name: '徐静', skills: 10, skillNames: ['质量检验', '造型操作'] }
+  ],
+  熔炼三班: [
+    { name: '王磊', skills: 16, skillNames: ['熔炼工艺', '设备点检', '行车操作', '质量检验', '多能工'] },
+    { name: '李娜', skills: 13, skillNames: ['熔炼工艺', '质量检验', '多能工'] },
+    { name: '朱鹏', skills: 9, skillNames: ['设备点检', '熔炼工艺'] }
+  ],
+  清理三班: [
+    { name: '吴涛', skills: 12, skillNames: ['清理', '打磨', '电焊维修'] },
+    { name: '黄伟', skills: 10, skillNames: ['打磨', '清理', '质量检验'] },
+    { name: '林峰', skills: 8, skillNames: ['清理', '行车操作'] }
+  ],
+  制芯二班: [
+    { name: '周浩', skills: 13, skillNames: ['制芯', '设备点检', '造型操作'] },
+    { name: '罗敏', skills: 7, skillNames: ['质量检验', '多能工'] }
+  ],
+  造型四班: [
+    { name: '刘强', skills: 18, skillNames: ['造型操作', '制芯', '行车操作', '质量检验', '设备点检', '多能工'] },
+    { name: '何丽', skills: 8, skillNames: ['行车操作', '质量检验'] },
+    { name: '高翔', skills: 7, skillNames: ['造型操作', '清理'] }
+  ]
+}
+
+const teamSkillModalOpen = ref(false)
+const teamSkillModalTeam = ref<TeamSkillRow | null>(null)
+
+const teamSkillModalMembers = computed(() => {
+  if (!teamSkillModalTeam.value) return []
+  return teamMemberSkills[teamSkillModalTeam.value.team] ?? []
+})
+
+function openTeamSkillModal(row: TeamSkillRow) {
+  teamSkillModalTeam.value = row
+  teamSkillModalOpen.value = true
+}
+
+function closeTeamSkillModal() {
+  teamSkillModalOpen.value = false
+  teamSkillModalTeam.value = null
+}
 
 /* 人员岗位统计 */
 interface HrDatum {
@@ -272,29 +395,31 @@ const skillCloudData: SkillCloudItem[] = skillCloudRaw.map((item, index) => ({
 
 interface SkillPersonRow {
   line: string
+  /** 班组 */
+  team: string
   name: string
   skills: number
 }
 
 const skillPersonRank: SkillPersonRow[] = [
-  { line: '造型', name: '刘强', skills: 18 },
-  { line: '熔炼', name: '王磊', skills: 16 },
-  { line: '清理', name: '赵敏', skills: 15 },
-  { line: '造型', name: '陈杰', skills: 14 },
-  { line: '熔炼', name: '李娜', skills: 13 },
-  { line: '制芯', name: '周浩', skills: 13 },
-  { line: '清理', name: '吴涛', skills: 12 },
-  { line: '造型', name: '郑凯', skills: 12 },
-  { line: '熔炼', name: '孙芳', skills: 11 },
-  { line: '制芯', name: '马超', skills: 11 },
-  { line: '清理', name: '黄伟', skills: 10 },
-  { line: '造型', name: '徐静', skills: 10 },
-  { line: '熔炼', name: '朱鹏', skills: 9 },
-  { line: '制芯', name: '胡兵', skills: 9 },
-  { line: '清理', name: '林峰', skills: 8 },
-  { line: '造型', name: '何丽', skills: 8 },
-  { line: '熔炼', name: '高翔', skills: 7 },
-  { line: '制芯', name: '罗敏', skills: 7 }
+  { line: '造型', team: '造型一班', name: '刘强', skills: 18 },
+  { line: '熔炼', team: '熔炼一班', name: '王磊', skills: 16 },
+  { line: '清理', team: '清理一班', name: '赵敏', skills: 15 },
+  { line: '造型', team: '造型二班', name: '陈杰', skills: 14 },
+  { line: '熔炼', team: '熔炼二班', name: '李娜', skills: 13 },
+  { line: '制芯', team: '制芯一班', name: '周浩', skills: 13 },
+  { line: '清理', team: '清理二班', name: '吴涛', skills: 12 },
+  { line: '造型', team: '造型三班', name: '郑凯', skills: 12 },
+  { line: '熔炼', team: '熔炼三班', name: '孙芳', skills: 11 },
+  { line: '制芯', team: '制芯二班', name: '马超', skills: 11 },
+  { line: '清理', team: '清理三班', name: '黄伟', skills: 10 },
+  { line: '造型', team: '造型四班', name: '徐静', skills: 10 },
+  { line: '熔炼', team: '熔炼一班', name: '朱鹏', skills: 9 },
+  { line: '制芯', team: '制芯一班', name: '胡兵', skills: 9 },
+  { line: '清理', team: '清理一班', name: '林峰', skills: 8 },
+  { line: '造型', team: '造型二班', name: '何丽', skills: 8 },
+  { line: '熔炼', team: '熔炼二班', name: '高翔', skills: 7 },
+  { line: '制芯', team: '制芯二班', name: '罗敏', skills: 7 }
 ]
 
 const skillTop3 = computed(() => skillPersonRank.slice(0, 3))
@@ -326,13 +451,7 @@ function skillCloudStyle(item: SkillCloudItem, index: number) {
   }
 }
 
-/* 人员培训分析 */
-const trainingCompletionMonths = [
-  '1月', '2月', '3月', '4月', '5月', '6月',
-  '7月', '8月', '9月', '10月', '11月', '12月'
-]
-const trainingCompletionTarget = 95
-const trainingCompletionData = [91.2, 92.5, 93.0, 94.1, 93.6, 95.2, 96.0, 95.5, 96.8, 97.2, 96.5, 97.8]
+/* 人均培训学时数据已在顶部 trainingHoursData */
 
 /* =========================
    ECharts 配置（深色底，对齐生产可视化大屏）
@@ -542,68 +661,122 @@ function createScheduleOption(line: ScheduleLineKey): EChartsOption {
   } as EChartsOption
 }
 
-/** 人员利用率：近 7 天折线，分厂单线 / 产线三线 */
-function createUtilizationOption(scope: UtilScopeKey): EChartsOption {
-  const seriesList = scope === 'line'
-    ? lineUtilizationSeries
-    : [{ name: '分厂', color: '#31d7ff', data: plantUtilizationData }]
+/** 人均培训学时：横轴月份，纵轴学时 */
+function createTrainingHoursOption(): EChartsOption {
   return {
     tooltip: {
       ...tooltipBase,
       trigger: 'axis',
       formatter: (params: any) => {
         const list = Array.isArray(params) ? params : [params]
-        if (!list.length) return ''
-        let body = ''
-        list.forEach((item: any) => {
-          body += `${item.marker}${item.seriesName}: ${item.value}%<br/>`
-        })
-        return `${list[0].axisValue}<br/>${body}`
+        const item = list[0]
+        if (!item) return ''
+        return `${item.axisValue}<br/>${item.marker}人均培训学时: ${item.value} 学时`
       }
     },
-    legend: {
-      data: seriesList.map((item) => item.name),
-      textStyle: { color: '#a9c9d4', fontSize: 11 },
-      top: 0,
-      left: 'center',
-      itemWidth: 14,
-      itemHeight: 8
-    },
-    grid: { left: 44, right: 16, bottom: 28, top: 36, containLabel: true },
+    legend: { show: false },
+    grid: { left: 44, right: 20, bottom: 28, top: 24, containLabel: true },
     xAxis: {
       ...categoryAxisBase,
-      data: scheduleDates,
+      data: trainingMonths,
       boundaryGap: false,
       axisLabel: { color: '#a9c9d4', fontSize: 10, interval: 0 }
     },
     yAxis: {
       ...valueAxisBase,
-      name: '%',
+      name: '时',
       nameTextStyle: { color: '#a9c9d4', fontSize: 10 },
-      min: 80,
-      max: 100,
-      axisLabel: { color: '#a9c9d4', fontSize: 10, formatter: '{value}%' }
+      min: 0,
+      axisLabel: { color: '#a9c9d4', fontSize: 10 }
     },
-    series: seriesList.map((item) => ({
-      name: item.name,
-      type: 'line',
-      smooth: true,
-      symbol: 'circle',
-      symbolSize: 5,
-      data: item.data,
-      lineStyle: { color: item.color, width: 2.5 },
-      itemStyle: { color: item.color, borderColor: '#061821', borderWidth: 2 },
-      areaStyle: {
-        color: {
-          type: 'linear',
-          x: 0, y: 0, x2: 0, y2: 1,
-          colorStops: [
-            { offset: 0, color: `${item.color}3A` },
-            { offset: 1, color: `${item.color}08` }
-          ]
+    series: [
+      {
+        name: '人均培训学时',
+        type: 'line',
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 5,
+        data: trainingHoursData,
+        lineStyle: { color: '#31d7ff', width: 2.5 },
+        itemStyle: { color: '#31d7ff', borderColor: '#061821', borderWidth: 2 },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: '#31d7ff3A' },
+              { offset: 1, color: '#31d7ff08' }
+            ]
+          }
         }
       }
-    }))
+    ]
+  } as EChartsOption
+}
+
+/** 技能水平分析：多技能水平折线（个/人） */
+function createMultiSkillOption(): EChartsOption {
+  return {
+    tooltip: {
+      ...tooltipBase,
+      trigger: 'axis',
+      formatter: (params: any) => {
+        const list = Array.isArray(params) ? params : [params]
+        const item = list[0]
+        if (!item) return ''
+        return `${item.axisValue}<br/>${item.marker}人均多技能: ${item.value} 个/人`
+      }
+    },
+    legend: { show: false },
+    grid: { left: 48, right: 20, bottom: 28, top: 24, containLabel: true },
+    xAxis: {
+      ...categoryAxisBase,
+      data: multiSkillMonths,
+      boundaryGap: false,
+      axisLabel: { color: '#a9c9d4', fontSize: 10, interval: 0 }
+    },
+    yAxis: {
+      ...valueAxisBase,
+      name: '个/人',
+      nameTextStyle: { color: '#a9c9d4', fontSize: 10 },
+      min: 0,
+      axisLabel: { color: '#a9c9d4', fontSize: 10, formatter: '{value}' }
+    },
+    series: [
+      {
+        name: '人均多技能',
+        type: 'line',
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 5,
+        data: multiSkillData,
+        lineStyle: { color: '#4ee6a6', width: 2.5 },
+        itemStyle: { color: '#4ee6a6', borderColor: '#061821', borderWidth: 2 },
+        label: {
+          show: true,
+          position: 'top',
+          color: '#4ee6a6',
+          fontSize: 10,
+          formatter: (p: any) => `${p.value}`
+        },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: '#4ee6a63A' },
+              { offset: 1, color: '#4ee6a608' }
+            ]
+          }
+        }
+      }
+    ]
   } as EChartsOption
 }
 
@@ -668,106 +841,6 @@ function createPositionAnalysisOption(): EChartsOption {
   } as EChartsOption
 }
 
-/** 人员培训分析：培训完成率折线 + 目标参考线 */
-function createTrainingCompletionOption(): EChartsOption {
-  return {
-    tooltip: {
-      ...tooltipBase,
-      trigger: 'axis',
-      formatter: (params: any) => {
-        const list = Array.isArray(params) ? params : [params]
-        if (!list.length) return ''
-        let body = ''
-        list.forEach((item: any) => {
-          if (item.seriesName === '目标值') {
-            body += `${item.marker}目标值: ${trainingCompletionTarget}%<br/>`
-            return
-          }
-          body += `${item.marker}培训完成率: ${item.value}%<br/>`
-        })
-        return `${list[0].axisValue}<br/>${body}`
-      }
-    },
-    legend: {
-      data: ['培训完成率', '目标值'],
-      textStyle: { color: '#a9c9d4', fontSize: 11 },
-      top: 0,
-      left: 'center',
-      itemWidth: 14,
-      itemHeight: 8
-    },
-    grid: { left: 44, right: 20, bottom: 28, top: 40, containLabel: true },
-    xAxis: {
-      ...categoryAxisBase,
-      data: trainingCompletionMonths,
-      boundaryGap: false,
-      axisLabel: { color: '#a9c9d4', fontSize: 10, interval: 0 }
-    },
-    yAxis: {
-      ...valueAxisBase,
-      name: '%',
-      nameTextStyle: { color: '#a9c9d4', fontSize: 10 },
-      min: 0,
-      max: 100,
-      axisLabel: { color: '#a9c9d4', fontSize: 10, formatter: '{value}%' }
-    },
-    series: [
-      {
-        name: '培训完成率',
-        type: 'line',
-        smooth: true,
-        symbol: 'circle',
-        symbolSize: 7,
-        data: trainingCompletionData,
-        lineStyle: {
-          width: 3,
-          color: '#31d7ff',
-          shadowColor: 'rgba(49, 215, 255, 0.45)',
-          shadowBlur: 8
-        },
-        itemStyle: { color: '#31d7ff', borderColor: '#061821', borderWidth: 2 },
-        areaStyle: {
-          color: {
-            type: 'linear',
-            x: 0, y: 0, x2: 0, y2: 1,
-            colorStops: [
-              { offset: 0, color: 'rgba(49, 215, 255, 0.28)' },
-              { offset: 1, color: 'rgba(49, 215, 255, 0.04)' }
-            ]
-          }
-        },
-        label: {
-          show: true,
-          position: 'top',
-          color: '#31d7ff',
-          fontSize: 10,
-          formatter: '{c}%'
-        }
-      },
-      {
-        name: '目标值',
-        type: 'line',
-        data: trainingCompletionMonths.map(() => trainingCompletionTarget),
-        symbol: 'none',
-        silent: true,
-        lineStyle: { width: 2, type: 'dashed', color: '#ff4d4f' },
-        itemStyle: { color: '#ff4d4f' },
-        label: {
-          show: true,
-          position: 'insideEndTop',
-          formatter: `目标 ${trainingCompletionTarget}%`,
-          color: '#ff4d4f',
-          fontSize: 11,
-          backgroundColor: 'rgba(255, 77, 79, 0.15)',
-          padding: [3, 6],
-          borderRadius: 3
-        },
-        tooltip: { show: false }
-      }
-    ]
-  } as EChartsOption
-}
-
 /* =========================
    页面状态与交互
    ========================= */
@@ -775,13 +848,13 @@ function createTrainingCompletionOption(): EChartsOption {
 const scheduleLineKey = ref<ScheduleLineKey>('molding')
 const scheduleOption = computed(() => createScheduleOption(scheduleLineKey.value))
 
-const utilizationScopeKey = ref<UtilScopeKey>('plant')
-const utilizationOption = computed(() => createUtilizationOption(utilizationScopeKey.value))
+const skillLevelTab = ref<SkillLevelTab>('multi')
 
 const appointmentOption = createAppointmentOption()
 const positionAnalysisOption = createPositionAnalysisOption()
 const outputTrendOption = computed(() => createOutputTrendOption(outputTrendPeriod.value))
-const trainingCompletionOption = createTrainingCompletionOption()
+const trainingHoursOption = createTrainingHoursOption()
+const multiSkillOption = createMultiSkillOption()
 
 </script>
 
@@ -972,6 +1045,7 @@ const trainingCompletionOption = createTrainingCompletionOption()
 
             <div class="skill-rank-head">
               <span>产线</span>
+              <span>班组</span>
               <span>姓名</span>
               <span>技能数</span>
             </div>
@@ -983,6 +1057,7 @@ const trainingCompletionOption = createTrainingCompletionOption()
                   class="skill-rank-row"
                 >
                   <span>{{ row.line }}</span>
+                  <span>{{ row.team }}</span>
                   <span>{{ row.name }}</span>
                   <span class="skills">{{ row.skills }}</span>
                 </div>
@@ -994,38 +1069,7 @@ const trainingCompletionOption = createTrainingCompletionOption()
 
       <!-- 右侧列 -->
       <div class="column-wrapper">
-        <!-- 人员利用率（第一行第三列） -->
-        <div class="data-panel">
-          <div class="corner-tl"></div>
-          <div class="corner-tr"></div>
-          <div class="corner-bl"></div>
-          <div class="corner-br"></div>
-          <div class="panel-header">
-            <div class="panel-icon">
-              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd" />
-              </svg>
-            </div>
-            <h3 class="panel-title">人员利用率</h3>
-            <div class="tab-buttons">
-              <button
-                v-for="tab in utilizationScopeTabs"
-                :key="tab.key"
-                type="button"
-                class="tab-button"
-                :class="{ active: utilizationScopeKey === tab.key }"
-                @click="utilizationScopeKey = tab.key"
-              >
-                {{ tab.label }}
-              </button>
-            </div>
-          </div>
-          <div class="chart-area">
-            <EChart :option="utilizationOption" height="100%" />
-          </div>
-        </div>
-
-        <!-- 人员培训分析（第二行第三列） -->
+        <!-- 人均培训学时（第一行第三列） -->
         <div class="data-panel">
           <div class="corner-tl"></div>
           <div class="corner-tr"></div>
@@ -1038,14 +1082,140 @@ const trainingCompletionOption = createTrainingCompletionOption()
                 <path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm9.707 5.707a1 1 0 00-1.414-1.414L9 12.586l-1.293-1.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
               </svg>
             </div>
-            <h3 class="panel-title">人员培训分析</h3>
+            <h3 class="panel-title">人均培训学时</h3>
           </div>
           <div class="chart-area">
-            <EChart :option="trainingCompletionOption" />
+            <EChart :option="trainingHoursOption" height="100%" />
+          </div>
+        </div>
+
+        <!-- 技能水平分析（第二行第三列） -->
+        <div class="data-panel">
+          <div class="corner-tl"></div>
+          <div class="corner-tr"></div>
+          <div class="corner-bl"></div>
+          <div class="corner-br"></div>
+          <div class="panel-header">
+            <div class="panel-icon">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z" />
+              </svg>
+            </div>
+            <h3 class="panel-title">技能水平分析</h3>
+            <div class="tab-buttons">
+              <button
+                v-for="tab in skillLevelTabs"
+                :key="tab.key"
+                type="button"
+                class="tab-button"
+                :class="{ active: skillLevelTab === tab.key }"
+                @click="skillLevelTab = tab.key"
+              >
+                {{ tab.label }}
+              </button>
+            </div>
+          </div>
+
+          <div v-if="skillLevelTab === 'multi'" class="chart-area">
+            <EChart :option="multiSkillOption" />
+          </div>
+
+          <div v-else class="team-skill-panel">
+            <div class="team-skill-head">
+              <span>产线</span>
+              <span>班组名称</span>
+              <span>人数</span>
+              <span>技能数</span>
+            </div>
+            <div class="team-skill-viewport">
+              <div class="team-skill-track">
+                <div
+                  v-for="(row, index) in teamSkillScrollRows"
+                  :key="`${row.team}-${index}`"
+                  class="team-skill-row"
+                  :class="{ ghost: index >= teamSkillRows.length }"
+                  @click="index < teamSkillRows.length && openTeamSkillModal(row)"
+                >
+                  <span>{{ row.line }}</span>
+                  <span>{{ row.team }}</span>
+                  <span>{{ row.headcount }}</span>
+                  <span class="count">{{ row.skills }}</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
+
+    <!-- 班组技能明细弹框 -->
+    <Teleport to="body">
+      <div
+        v-if="teamSkillModalOpen && teamSkillModalTeam"
+        class="team-skill-modal-mask"
+        @click.self="closeTeamSkillModal"
+      >
+        <div class="team-skill-modal" role="dialog" aria-modal="true">
+          <div class="team-skill-modal-corner tl"></div>
+          <div class="team-skill-modal-corner tr"></div>
+          <div class="team-skill-modal-corner bl"></div>
+          <div class="team-skill-modal-corner br"></div>
+
+          <button
+            type="button"
+            class="team-skill-modal-close"
+            aria-label="关闭"
+            @click="closeTeamSkillModal"
+          >
+            ×
+          </button>
+
+          <div class="team-skill-modal-header">
+            <h3 class="team-skill-modal-title">
+              {{ teamSkillModalTeam.team }} · 人员技能
+            </h3>
+          </div>
+
+          <div class="team-skill-modal-body">
+            <div class="team-skill-modal-stats">
+              <div class="stat-card">
+                <span class="stat-label">产线</span>
+                <span class="stat-value accent">{{ teamSkillModalTeam.line }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">人数</span>
+                <span class="stat-value">{{ teamSkillModalTeam.headcount }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">技能数</span>
+                <span class="stat-value accent">{{ teamSkillModalTeam.skills }}</span>
+              </div>
+            </div>
+
+            <table class="team-skill-modal-table">
+              <thead>
+                <tr>
+                  <th>姓名</th>
+                  <th>技能数</th>
+                  <th>技能名称</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="m in teamSkillModalMembers" :key="m.name">
+                  <td>{{ m.name }}</td>
+                  <td class="num accent">{{ m.skills }}</td>
+                  <td class="skill-names-cell">
+                    <a-tooltip :title="m.skillNames.join('、')">
+                      <span class="skill-names-ellipsis">{{ m.skillNames.join('、') }}</span>
+                    </a-tooltip>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -1390,12 +1560,12 @@ const trainingCompletionOption = createTrainingCompletionOption()
   flex: 1;
 }
 
-/* 切换按钮样式 */
+/* 切换按钮样式：与成本/设备大屏一致（分段拼接，无 gap） */
 .tab-buttons {
   display: flex;
-  gap: 8px;
   margin-left: auto;
   flex-shrink: 0;
+  gap: 0;
 }
 
 .tab-button {
@@ -1403,11 +1573,18 @@ const trainingCompletionOption = createTrainingCompletionOption()
   border: 1px solid rgba(0, 184, 225, 0.4);
   color: #9cc8d5;
   padding: 6px 12px;
-  border-radius: 4px;
   font-size: 12px;
   cursor: pointer;
   transition: all 0.3s ease;
   white-space: nowrap;
+}
+
+.tab-button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.tab-button:last-child {
+  border-radius: 0 4px 4px 0;
 }
 
 .tab-button:hover {
@@ -1675,16 +1852,18 @@ const trainingCompletionOption = createTrainingCompletionOption()
   display: flex !important;
   margin-left: auto !important;
   flex-shrink: 0 !important;
+  gap: 0 !important;
 }
 
 .dashboard-container .tab-button {
   background: rgba(4, 24, 33, 0.88) !important;
   border: 1px solid rgba(0, 184, 225, 0.4) !important;
   color: #9cc8d5 !important;
-  font-size: 11px !important;
-  padding: 4px 8px !important;
+  font-size: 12px !important;
+  padding: 6px 12px !important;
   cursor: pointer !important;
   white-space: nowrap !important;
+  border-radius: 0 !important;
 }
 
 .dashboard-container .tab-button:first-child {
@@ -1977,7 +2156,7 @@ const trainingCompletionOption = createTrainingCompletionOption()
 .skill-rank-head,
 .skill-rank-row {
   display: grid;
-  grid-template-columns: 1fr 1fr 0.8fr;
+  grid-template-columns: 0.8fr 1.1fr 1fr 0.7fr;
   gap: 4px;
   text-align: center;
 }
@@ -2042,8 +2221,322 @@ const trainingCompletionOption = createTrainingCompletionOption()
   font-variant-numeric: tabular-nums;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .skill-cloud-item, .skill-rank-track { animation: none; }
+/* 技能水平分析 · 班组技能滚动表 */
+.team-skill-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
+.team-skill-head,
+.team-skill-row {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr 1fr 0.7fr;
+  gap: 4px;
+  text-align: center;
+}
+
+.team-skill-head {
+  flex-shrink: 0;
+  padding: 7px 6px;
+  background: rgba(0, 143, 184, 0.28);
+  border: 1px solid rgba(0, 192, 235, 0.3);
+  border-radius: 3px 3px 0 0;
+}
+
+.team-skill-head span {
+  color: #75dff7;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.team-skill-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgba(0, 190, 235, 0.22);
+  border-top: none;
+  border-radius: 0 0 3px 3px;
+}
+
+.team-skill-track {
+  animation: team-skill-scroll 22s linear infinite;
+}
+
+.team-skill-viewport:hover .team-skill-track {
+  animation-play-state: paused;
+}
+
+@keyframes team-skill-scroll {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-50%); }
+}
+
+.team-skill-row {
+  padding: 7px 6px;
+  border-bottom: 1px solid rgba(0, 154, 197, 0.14);
+  background: rgba(5, 27, 37, 0.72);
+  cursor: pointer;
+}
+
+.team-skill-row:hover {
+  background: rgba(0, 169, 215, 0.13);
+}
+
+.team-skill-row.ghost {
+  pointer-events: none;
+}
+
+.team-skill-row:nth-child(even) {
+  background: rgba(7, 36, 48, 0.78);
+}
+
+.team-skill-row span {
+  color: #cde7ee;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.team-skill-row .count {
+  color: #ffd91a;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-cloud-item, .skill-rank-track, .team-skill-track { animation: none; }
+}
+
+</style>
+
+<!-- Teleport 到 body 的班组技能弹框：需全局样式 -->
+<style>
+.team-skill-modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4vh 4vw;
+  background: rgba(2, 12, 18, 0.72);
+  backdrop-filter: blur(2px);
+}
+
+.team-skill-modal {
+  position: relative;
+  width: min(640px, 94vw);
+  max-height: min(86vh, 680px);
+  display: flex;
+  flex-direction: column;
+  color: #dff8ff;
+  background:
+    linear-gradient(180deg, rgba(8, 48, 72, 0.96), rgba(4, 24, 36, 0.98)),
+    radial-gradient(ellipse at 50% 0%, rgba(0, 180, 230, 0.18), transparent 55%);
+  border: 1px solid rgba(0, 210, 255, 0.75);
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 1px rgba(0, 120, 180, 0.25),
+    0 0 28px rgba(0, 190, 255, 0.28),
+    inset 0 0 40px rgba(0, 100, 150, 0.12);
+  overflow: hidden;
+}
+
+.team-skill-modal::before,
+.team-skill-modal::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  height: 2px;
+  pointer-events: none;
+}
+
+.team-skill-modal::before {
+  top: 0;
+  background: linear-gradient(90deg, transparent, #18d2ff, transparent);
+  box-shadow: 0 0 10px rgba(24, 210, 255, 0.85);
+}
+
+.team-skill-modal::after {
+  bottom: 0;
+  background: linear-gradient(90deg, transparent, #18d2ff, transparent);
+  opacity: 0.55;
+}
+
+.team-skill-modal-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: #43e5ff;
+  border-style: solid;
+  z-index: 1;
+}
+
+.team-skill-modal-corner.tl {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+}
+
+.team-skill-modal-corner.tr {
+  top: -1px;
+  right: -1px;
+  border-width: 2px 2px 0 0;
+}
+
+.team-skill-modal-corner.bl {
+  bottom: -1px;
+  left: -1px;
+  border-width: 0 0 2px 2px;
+}
+
+.team-skill-modal-corner.br {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 2px 2px 0;
+}
+
+.team-skill-modal-close {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: #9fd9ea;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.team-skill-modal-close:hover {
+  color: #fff;
+  text-shadow: 0 0 8px rgba(24, 210, 255, 0.9);
+}
+
+.team-skill-modal-header {
+  flex-shrink: 0;
+  padding: 22px 48px 12px;
+  text-align: center;
+  border-bottom: 1px solid rgba(0, 190, 235, 0.28);
+}
+
+.team-skill-modal-title {
+  margin: 0;
+  display: inline-block;
+  padding-bottom: 10px;
+  color: #f4fdff;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-shadow: 0 0 14px rgba(31, 204, 255, 0.35);
+}
+
+.team-skill-modal-title::after {
+  content: '';
+  display: block;
+  width: 64px;
+  height: 3px;
+  margin: 10px auto 0;
+  background: #ffd91a;
+  box-shadow: 0 0 10px rgba(255, 217, 26, 0.75);
+}
+
+.team-skill-modal-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 28px 28px;
+  overflow: auto;
+}
+
+.team-skill-modal-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.team-skill-modal-stats .stat-card {
+  padding: 12px;
+  text-align: center;
+  background: rgba(6, 40, 58, 0.78);
+  border: 1px solid rgba(0, 190, 235, 0.32);
+  border-radius: 4px;
+}
+
+.team-skill-modal-stats .stat-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #a9c9d4;
+  font-size: 12px;
+}
+
+.team-skill-modal-stats .stat-value {
+  display: block;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.team-skill-modal-stats .stat-value.accent {
+  color: #ffd91a;
+}
+
+.team-skill-modal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.team-skill-modal-table th,
+.team-skill-modal-table td {
+  padding: 10px 8px;
+  text-align: center;
+  border: 1px solid rgba(0, 154, 197, 0.22);
+}
+
+.team-skill-modal-table thead th {
+  background: rgba(0, 143, 184, 0.28);
+  color: #75dff7;
+  font-weight: 600;
+}
+
+.team-skill-modal-table tbody td {
+  color: #cde7ee;
+  background: rgba(5, 27, 37, 0.72);
+}
+
+.team-skill-modal-table tbody tr:nth-child(even) td {
+  background: rgba(7, 36, 48, 0.78);
+}
+
+.team-skill-modal-table .num.accent {
+  color: #ffd91a;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.team-skill-modal-table .skill-names-cell {
+  max-width: 280px;
+}
+
+.team-skill-modal-table .skill-names-ellipsis {
+  display: inline-block;
+  max-width: 260px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  cursor: default;
+}
 </style>

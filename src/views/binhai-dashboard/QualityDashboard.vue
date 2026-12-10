@@ -25,53 +25,67 @@ interface ProductSeries {
   value: number[]
 }
 
-/** 年度废品率：近 6 年内废 / 外废堆叠（%） */
+/** 年度废品率：近 6 年内废 / 外废 / 综合废品率（各自独立计算，非堆叠） */
 const yearlyDefectYears = Array.from({ length: 6 }, (_, i) => String(dayjs().year() - 5 + i))
 
 interface YearlyDefectPair {
   inner: number[]
   outer: number[]
+  /** 综合废品率：独立口径，不等于内废+外废 */
+  total: number[]
 }
 
 /** 分厂（默认整体） */
 const yearlyDefectFactory: YearlyDefectPair = {
   inner: [2.1, 2.3, 1.9, 2.0, 1.8, 1.6],
-  outer: [1.4, 1.5, 1.2, 1.3, 1.1, 1.0]
+  outer: [1.4, 1.5, 1.2, 1.3, 1.1, 1.0],
+  total: [2.9, 3.1, 2.7, 2.8, 2.5, 2.3]
 }
 
 /** 系列轮播：大机 / 中速机 / 博杜安 / 重潍柴 */
 const yearlyDefectSeriesList = ['大机', '中速机', '博杜安', '重潍柴'] as const
 const yearlyDefectSeriesMap: Record<string, YearlyDefectPair> = {
-  大机: { inner: [2.4, 2.6, 2.2, 2.3, 2.0, 1.8], outer: [1.6, 1.7, 1.4, 1.5, 1.3, 1.1] },
-  中速机: { inner: [2.0, 2.2, 1.8, 1.9, 1.7, 1.5], outer: [1.3, 1.4, 1.1, 1.2, 1.0, 0.9] },
-  博杜安: { inner: [2.2, 2.4, 2.0, 2.1, 1.9, 1.7], outer: [1.5, 1.6, 1.3, 1.4, 1.2, 1.0] },
-  重潍柴: { inner: [1.9, 2.1, 1.7, 1.8, 1.6, 1.4], outer: [1.2, 1.3, 1.0, 1.1, 0.9, 0.8] }
+  大机: {
+    inner: [2.4, 2.6, 2.2, 2.3, 2.0, 1.8],
+    outer: [1.6, 1.7, 1.4, 1.5, 1.3, 1.1],
+    total: [3.2, 3.4, 3.0, 3.1, 2.8, 2.6]
+  },
+  中速机: {
+    inner: [2.0, 2.2, 1.8, 1.9, 1.7, 1.5],
+    outer: [1.3, 1.4, 1.1, 1.2, 1.0, 0.9],
+    total: [2.7, 2.9, 2.5, 2.6, 2.4, 2.2]
+  },
+  博杜安: {
+    inner: [2.2, 2.4, 2.0, 2.1, 1.9, 1.7],
+    outer: [1.5, 1.6, 1.3, 1.4, 1.2, 1.0],
+    total: [3.0, 3.2, 2.8, 2.9, 2.7, 2.5]
+  },
+  重潍柴: {
+    inner: [1.9, 2.1, 1.7, 1.8, 1.6, 1.4],
+    outer: [1.2, 1.3, 1.0, 1.1, 0.9, 0.8],
+    total: [2.5, 2.7, 2.3, 2.4, 2.2, 2.0]
+  }
 }
 
-/** 材质轮播：灰铁 / 蠕铁 / 球铁 */
-const yearlyDefectMaterialList = ['灰铁', '蠕铁', '球铁'] as const
-const yearlyDefectMaterialMap: Record<string, YearlyDefectPair> = {
-  灰铁: { inner: [2.3, 2.5, 2.1, 2.2, 2.0, 1.8], outer: [1.5, 1.6, 1.3, 1.4, 1.2, 1.1] },
-  蠕铁: { inner: [2.0, 2.2, 1.8, 1.9, 1.7, 1.5], outer: [1.3, 1.4, 1.1, 1.2, 1.0, 0.9] },
-  球铁: { inner: [1.8, 2.0, 1.6, 1.7, 1.5, 1.3], outer: [1.2, 1.3, 1.0, 1.1, 0.9, 0.8] }
-}
+/** 材质轮播已去掉；仅保留分厂 / 系列 */
 
-type YearlyDefectScope = 'factory' | 'series' | 'material'
+type YearlyDefectScope = 'factory' | 'series'
 
 const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
 
 /** 顶部质量指标栏（6 项，样式对齐其他大屏 top-indicators） */
 const qualityTopIndicators: { label: string; value: string; unit: string; tone: string }[] = [
-  { label: '检验一次合格率', value: '96.5', unit: '%', tone: 'inbound' },
+  { label: '综合废品率', value: '2.6', unit: '%', tone: 'output' },
   { label: '内废率', value: '1.5', unit: '%', tone: 'output' },
   { label: '外废率', value: '1.1', unit: '%', tone: 'output' },
   { label: '返修率', value: '1.8', unit: '%', tone: 'output' },
-  { label: '综合废品率', value: '2.6', unit: '%', tone: 'output' },
-  { label: '生产零公里ppm', value: '28', unit: 'ppm', tone: 'inbound' }
+  { label: '生产零公里ppm', value: '28', unit: 'ppm', tone: 'inbound' },
+  { label: '废品损失总额', value: '147', unit: '万元', tone: 'output' }
 ]
 
 const INNER_COLOR = '#31d7ff'
 const OUTER_COLOR = '#ff9a3c'
+const TOTAL_COLOR = '#4ee6a6'
 
 /** 产线质量分析：熔炼 / 造型 / 清理（废品率、综合返修率） */
 type ProductionQualityMetric = 'defectRate' | 'repairRate'
@@ -100,12 +114,14 @@ const productionQualityTabs: { key: ProductionQualityMetric; label: string }[] =
   { key: 'repairRate', label: '综合返修率' }
 ]
 
-/** 生产零公里 PPM：今年 / 去年演示数据 */
+/** 生产零公里 PPM：按季度；今年 / 去年演示数据 */
 type ZeroPpmPeriod = 'current' | 'last'
 
+const zeroPpmQuarters = ['一季度', '二季度', '三季度', '四季度']
+
 const zeroPpmByPeriod: Record<ZeroPpmPeriod, number[]> = {
-  current: [45, 38, 42, 35, 40, 33, 38, 36, 34, 32, 30, 28],
-  last: [52, 48, 50, 46, 44, 47, 43, 45, 42, 41, 40, 39]
+  current: [42, 36, 34, 28],
+  last: [50, 45, 42, 39]
 }
 
 /** 主要产品质量情况：按 Tab 展示内部废品率 / 返工返修率，并带排名；展示保留两位小数 */
@@ -204,7 +220,7 @@ const valueAxis = {
   axisLabel: { color: '#a9c9d4', fontSize: 10 }
 }
 
-/** 年度废品率：近 6 年内废/外废堆叠柱（%），按 Tab/轮播维度取数 */
+/** 年度废品率：近 6 年内废/外废/综合 分组柱（不堆叠，各自独立计算） */
 function createYearlyDefectOption(pair: YearlyDefectPair, subtitle: string): EChartsOption {
   return {
     tooltip: {
@@ -214,23 +230,38 @@ function createYearlyDefectOption(pair: YearlyDefectPair, subtitle: string): ECh
       formatter: (params: any) => {
         const list = Array.isArray(params) ? params : [params]
         if (!list.length) return ''
-        let inner = 0
-        let outer = 0
-        list.forEach((item: any) => {
-          if (item.seriesName === '内废') inner += Number(item.value) || 0
-          else outer += Number(item.value) || 0
-        })
-        const total = Number((inner + outer).toFixed(2))
         const head = subtitle ? `${subtitle} · ${list[0].axisValue}` : list[0].axisValue
-        return `${head}<br/>内废: ${inner.toFixed(2)}%<br/>外废: ${outer.toFixed(2)}%<br/>综合: <b style="color:#ffd91a">${total}%</b>`
+        let body = ''
+        list.forEach((item: any) => {
+          body += `${item.marker}${item.seriesName}: ${Number(item.value).toFixed(2)}%<br/>`
+        })
+        return `${head}<br/>${body}`
       }
     },
-    legend: { show: false },
+    title: {
+      text: subtitle,
+      left: 8,
+      top: 2,
+      textStyle: {
+        color: '#ffd91a',
+        fontSize: 12,
+        fontWeight: 700
+      }
+    },
+    legend: {
+      data: ['内废', '外废', '综合废品率'],
+      textStyle: { color: '#a9c9d4', fontSize: 11 },
+      top: 2,
+      left: 'center',
+      itemWidth: 12,
+      itemHeight: 10,
+      selectedMode: true
+    },
     grid: {
       left: 48,
       right: 16,
       bottom: 12,
-      top: 36,
+      top: 40,
       containLabel: true
     },
     xAxis: {
@@ -254,22 +285,27 @@ function createYearlyDefectOption(pair: YearlyDefectPair, subtitle: string): ECh
       {
         name: '内废',
         type: 'bar' as const,
-        stack: 'defect',
-        barWidth: '48%',
+        barWidth: '22%',
+        barGap: '30%',
         data: pair.inner,
-        itemStyle: { color: INNER_COLOR },
+        itemStyle: { color: INNER_COLOR, borderRadius: [3, 3, 0, 0] },
         emphasis: { itemStyle: { shadowBlur: 6, shadowColor: `${INNER_COLOR}66` } }
       },
       {
         name: '外废',
         type: 'bar' as const,
-        stack: 'defect',
+        barWidth: '22%',
         data: pair.outer,
-        itemStyle: {
-          color: OUTER_COLOR,
-          borderRadius: [3, 3, 0, 0]
-        },
+        itemStyle: { color: OUTER_COLOR, borderRadius: [3, 3, 0, 0] },
         emphasis: { itemStyle: { shadowBlur: 6, shadowColor: `${OUTER_COLOR}66` } }
+      },
+      {
+        name: '综合废品率',
+        type: 'bar' as const,
+        barWidth: '22%',
+        data: pair.total,
+        itemStyle: { color: TOTAL_COLOR, borderRadius: [3, 3, 0, 0] },
+        emphasis: { itemStyle: { shadowBlur: 6, shadowColor: `${TOTAL_COLOR}66` } }
       }
     ]
   } as EChartsOption
@@ -542,7 +578,7 @@ function createProductionQualityOption(metric: ProductionQualityMetric): ECharts
   } as EChartsOption
 }
 
-/** 生产零公里 PPM：柱体颜色随数值变化；今年 / 去年切换 */
+/** 生产零公里 PPM：季度柱状图，柱体颜色随数值变化；今年 / 去年切换 */
 function createZeroPpmOption(period: ZeroPpmPeriod): EChartsOption {
   const data = zeroPpmByPeriod[period]
   return {
@@ -561,7 +597,7 @@ function createZeroPpmOption(period: ZeroPpmPeriod): EChartsOption {
     },
     xAxis: {
       ...categoryAxis,
-      data: months,
+      data: zeroPpmQuarters,
       axisLabel: { color: '#a9c9d4', fontSize: 11 }
     },
     yAxis: {
@@ -636,24 +672,187 @@ function createZeroPpmOption(period: ZeroPpmPeriod): EChartsOption {
    页面状态与交互
    ========================= */
 
+/** 工艺质量分析：横向柱状图（分类 × 问题数/整改封闭数，合计口径） */
+const processQualityRows = [
+  {
+    name: '工艺分层审核',
+    issue: 153,
+    closed: 148,
+    lines: [
+      { name: '造型线', issue: 60, closed: 58 },
+      { name: '熔炼线', issue: 46, closed: 45 },
+      { name: '清理线', issue: 47, closed: 45 }
+    ]
+  },
+  {
+    name: '工艺纪律检查',
+    issue: 193,
+    closed: 189,
+    lines: [
+      { name: '造型线', issue: 84, closed: 82 },
+      { name: '熔炼线', issue: 42, closed: 42 },
+      { name: '清理线', issue: 67, closed: 65 }
+    ]
+  },
+  {
+    name: '工艺质量巡查',
+    issue: 40,
+    closed: 36,
+    lines: [
+      { name: '造型线', issue: 12, closed: 11 },
+      { name: '熔炼线', issue: 15, closed: 14 },
+      { name: '清理线', issue: 13, closed: 11 }
+    ]
+  }
+]
+
+function createProcessQualityOption(): EChartsOption {
+  return {
+    tooltip: {
+      ...tooltipBase,
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      formatter: (params: any) => {
+        const list = Array.isArray(params) ? params : [params]
+        let body = ''
+        list.forEach((p: any) => {
+          body += `${p.marker}${p.seriesName}: ${p.value}<br/>`
+        })
+        return `${list[0]?.axisValue ?? ''}<br/>${body}<div style="opacity:.75;margin-top:4px">点击查看详情</div>`
+      }
+    },
+    legend: {
+      data: ['问题数', '整改封闭数'],
+      textStyle: { color: '#a9c9d4', fontSize: 11 },
+      top: 0,
+      left: 'center',
+      itemWidth: 14,
+      itemHeight: 10
+    },
+    grid: {
+      left: 8,
+      right: 56,
+      top: 32,
+      bottom: 28,
+      containLabel: true
+    },
+    xAxis: {
+      type: 'value',
+      name: '个',
+      nameLocation: 'middle',
+      nameGap: 22,
+      nameTextStyle: { color: '#a9c9d4', fontSize: 11 },
+      axisLine: { lineStyle: { color: 'rgba(0, 191, 235, 0.35)' } },
+      axisLabel: { color: '#a9c9d4', fontSize: 11 },
+      axisTick: { show: false },
+      splitLine: {
+        lineStyle: {
+          type: 'dashed' as const,
+          color: 'rgba(72, 164, 194, 0.24)'
+        }
+      }
+    },
+    yAxis: {
+      type: 'category',
+      data: processQualityRows.map((r) => r.name),
+      axisLine: { lineStyle: { color: 'rgba(0, 191, 235, 0.35)' } },
+      axisLabel: { color: '#dff8ff', fontSize: 12 },
+      axisTick: { show: false }
+    },
+    series: [
+      {
+        name: '问题数',
+        type: 'bar',
+        barWidth: '32%',
+        barGap: '30%',
+        data: processQualityRows.map((r) => r.issue),
+        cursor: 'pointer',
+        label: {
+          show: true,
+          position: 'right',
+          color: '#f4fdff',
+          fontSize: 12,
+          fontWeight: 700
+        },
+        itemStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 1,
+            y2: 0,
+            colorStops: [
+              { offset: 0, color: '#20cfff' },
+              { offset: 1, color: '#0284c766' }
+            ]
+          },
+          borderRadius: [0, 4, 4, 0]
+        }
+      },
+      {
+        name: '整改封闭数',
+        type: 'bar',
+        barWidth: '32%',
+        data: processQualityRows.map((r) => r.closed),
+        cursor: 'pointer',
+        label: {
+          show: true,
+          position: 'right',
+          color: '#f4fdff',
+          fontSize: 12,
+          fontWeight: 700
+        },
+        itemStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 1,
+            y2: 0,
+            colorStops: [
+              { offset: 0, color: '#4ee6a6' },
+              { offset: 1, color: '#20b98a66' }
+            ]
+          },
+          borderRadius: [0, 4, 4, 0]
+        }
+      }
+    ]
+  } as EChartsOption
+}
+
+/** 工艺质量分析弹框：分类 → 产线明细 */
+const processQualityModalOpen = ref(false)
+const processQualityModalRow = ref<(typeof processQualityRows)[number] | null>(null)
+
+function openProcessQualityModal(params: unknown) {
+  const p = params as { name?: string; axisValue?: string } | null
+  const name = p?.name ?? p?.axisValue
+  if (!name) return
+  const row = processQualityRows.find((r) => r.name === name)
+  if (!row) return
+  processQualityModalRow.value = row
+  processQualityModalOpen.value = true
+}
+
+function closeProcessQualityModal() {
+  processQualityModalOpen.value = false
+  processQualityModalRow.value = null
+}
+
 type YearlyDefectScopeKey = YearlyDefectScope
 
 const yearlyDefectScope = ref<YearlyDefectScopeKey>('factory')
 const yearlyDefectSeriesIndex = ref(0)
-const yearlyDefectMaterialIndex = ref(0)
 
 const yearlyDefectTabs: { key: YearlyDefectScope; label: string }[] = [
   { key: 'factory', label: '分厂' },
-  { key: 'series', label: '系列' },
-  { key: 'material', label: '材质' }
+  { key: 'series', label: '系列' }
 ]
 
 const yearlyDefectSubtitle = computed(() => {
   if (yearlyDefectScope.value === 'series') {
     return yearlyDefectSeriesList[yearlyDefectSeriesIndex.value]
-  }
-  if (yearlyDefectScope.value === 'material') {
-    return yearlyDefectMaterialList[yearlyDefectMaterialIndex.value]
   }
   return '分厂'
 })
@@ -662,9 +861,6 @@ const yearlyDefectPair = computed<YearlyDefectPair>(() => {
   if (yearlyDefectScope.value === 'series') {
     return yearlyDefectSeriesMap[yearlyDefectSeriesList[yearlyDefectSeriesIndex.value]]
   }
-  if (yearlyDefectScope.value === 'material') {
-    return yearlyDefectMaterialMap[yearlyDefectMaterialList[yearlyDefectMaterialIndex.value]]
-  }
   return yearlyDefectFactory
 })
 
@@ -672,7 +868,7 @@ const yearlyDefectOption = computed(() =>
   createYearlyDefectOption(yearlyDefectPair.value, yearlyDefectSubtitle.value)
 )
 
-/** 系列 / 材质 Tab 自动轮播 */
+/** 系列 Tab 自动轮播 */
 const YEARLY_DEFECT_ROTATE_MS = 4000
 let yearlyDefectRotateTimer: ReturnType<typeof setInterval> | null = null
 
@@ -689,9 +885,6 @@ function startYearlyDefectRotate() {
     if (yearlyDefectScope.value === 'series') {
       yearlyDefectSeriesIndex.value =
         (yearlyDefectSeriesIndex.value + 1) % yearlyDefectSeriesList.length
-    } else if (yearlyDefectScope.value === 'material') {
-      yearlyDefectMaterialIndex.value =
-        (yearlyDefectMaterialIndex.value + 1) % yearlyDefectMaterialList.length
     }
   }, YEARLY_DEFECT_ROTATE_MS)
 }
@@ -700,8 +893,7 @@ watch(yearlyDefectScope, (scope) => {
   if (scope === 'factory') {
     stopYearlyDefectRotate()
   } else {
-    if (scope === 'series') yearlyDefectSeriesIndex.value = 0
-    if (scope === 'material') yearlyDefectMaterialIndex.value = 0
+    yearlyDefectSeriesIndex.value = 0
     startYearlyDefectRotate()
   }
 })
@@ -722,6 +914,7 @@ const productionQualityOption = computed(() =>
 )
 const zeroPpmPeriod = ref<ZeroPpmPeriod>('current')
 const zeroPpmOption = computed(() => createZeroPpmOption(zeroPpmPeriod.value))
+const processQualityOption = createProcessQualityOption()
 </script>
 
 <template>
@@ -756,96 +949,9 @@ const zeroPpmOption = computed(() => createZeroPpmOption(zeroPpmPeriod.value))
       </div>
     </div>
 
-    <!-- 两行三列：1年度废品率 2产品一次合格率 3不良品分析 / 4产线质量分析 5主要产品 6零公里 -->
+    <!-- 两行三列：1不良品分析 2年度废品率 3产线质量 / 4主要产品 5零公里 6工艺质量分析 -->
     <div class="dashboard-row dashboard-grid-2x3">
-      <div class="data-panel">
-        <div class="corner-tl"></div>
-        <div class="corner-tr"></div>
-        <div class="corner-bl"></div>
-        <div class="corner-br"></div>
-        <div class="panel-header">
-          <div class="panel-icon">
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-              <path
-                fill-rule="evenodd"
-                d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 8.707 9.293a1 1 0 00-1.414 0l-2 2a1 1 0 101.414 1.414L8 10.414l1.293 1.293a1 1 0 001.414 0l4-4z"
-                clip-rule="evenodd"
-              />
-            </svg>
-          </div>
-          <h3 class="panel-title">年度废品率</h3>
-          <div class="tab-buttons">
-            <button
-              v-for="tab in yearlyDefectTabs"
-              :key="tab.key"
-              type="button"
-              class="tab-button"
-              :class="{ active: yearlyDefectScope === tab.key }"
-              @click="yearlyDefectScope = tab.key"
-            >
-              {{ tab.label }}
-            </button>
-          </div>
-        </div>
-
-        <div class="defect-legend">
-          <span class="defect-scope-label">{{ yearlyDefectSubtitle }}</span>
-          <span class="defect-legend-item">
-            <i class="swatch" :style="{ background: INNER_COLOR }"></i>
-            内废
-          </span>
-          <span class="defect-legend-item">
-            <i class="swatch" :style="{ background: OUTER_COLOR }"></i>
-            外废
-          </span>
-        </div>
-
-        <div class="chart-area defect-chart-area">
-          <EChart :option="yearlyDefectOption" />
-        </div>
-      </div>
-
-      <div class="data-panel">
-        <div class="corner-tl"></div>
-        <div class="corner-tr"></div>
-        <div class="corner-bl"></div>
-        <div class="corner-br"></div>
-        <div class="panel-header">
-          <div class="panel-icon">
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-              <path
-                fill-rule="evenodd"
-                d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 8.707 9.293a1 1 0 00-1.414 0l-2 2a1 1 0 101.414 1.414L8 10.414l1.293 1.293a1 1 0 001.414 0l4-4z"
-                clip-rule="evenodd"
-              />
-            </svg>
-          </div>
-          <h3 class="panel-title">产品检验一次合格率</h3>
-          <div class="tab-buttons">
-            <button
-              type="button"
-              class="tab-button"
-              :class="{ active: productFirstPassPeriod === 'current' }"
-              @click="productFirstPassPeriod = 'current'"
-            >
-              今年
-            </button>
-            <button
-              type="button"
-              class="tab-button"
-              :class="{ active: productFirstPassPeriod === 'last' }"
-              @click="productFirstPassPeriod = 'last'"
-            >
-              去年
-            </button>
-          </div>
-        </div>
-        <div class="chart-area">
-          <EChart :option="productFirstPassOption" />
-        </div>
-      </div>
-
-      <div class="data-panel">
+<div class="data-panel">
         <div class="corner-tl"></div>
         <div class="corner-tr"></div>
         <div class="corner-bl"></div>
@@ -879,7 +985,42 @@ const zeroPpmOption = computed(() => createZeroPpmOption(zeroPpmPeriod.value))
         </div>
       </div>
 
-      <div class="data-panel">
+<div class="data-panel">
+        <div class="corner-tl"></div>
+        <div class="corner-tr"></div>
+        <div class="corner-bl"></div>
+        <div class="corner-br"></div>
+        <div class="panel-header">
+          <div class="panel-icon">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                fill-rule="evenodd"
+                d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 8.707 9.293a1 1 0 00-1.414 0l-2 2a1 1 0 101.414 1.414L8 10.414l1.293 1.293a1 1 0 001.414 0l4-4z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </div>
+          <h3 class="panel-title">年度废品率</h3>
+          <div class="tab-buttons">
+            <button
+              v-for="tab in yearlyDefectTabs"
+              :key="tab.key"
+              type="button"
+              class="tab-button"
+              :class="{ active: yearlyDefectScope === tab.key }"
+              @click="yearlyDefectScope = tab.key"
+            >
+              {{ tab.label }}
+            </button>
+          </div>
+        </div>
+
+        <div class="chart-area defect-chart-area">
+          <EChart :option="yearlyDefectOption" />
+        </div>
+      </div>
+
+<div class="data-panel">
         <div class="corner-tl"></div>
         <div class="corner-tr"></div>
         <div class="corner-bl"></div>
@@ -916,7 +1057,7 @@ const zeroPpmOption = computed(() => createZeroPpmOption(zeroPpmPeriod.value))
         </div>
       </div>
 
-      <div class="data-panel">
+<div class="data-panel">
         <div class="corner-tl"></div>
         <div class="corner-tr"></div>
         <div class="corner-bl"></div>
@@ -974,7 +1115,7 @@ const zeroPpmOption = computed(() => createZeroPpmOption(zeroPpmPeriod.value))
         </div>
       </div>
 
-      <div class="data-panel">
+<div class="data-panel">
         <div class="corner-tl"></div>
         <div class="corner-tr"></div>
         <div class="corner-bl"></div>
@@ -1013,7 +1154,107 @@ const zeroPpmOption = computed(() => createZeroPpmOption(zeroPpmPeriod.value))
           <EChart :option="zeroPpmOption" />
         </div>
       </div>
+
+
+      <div class="data-panel">
+        <div class="corner-tl"></div>
+        <div class="corner-tr"></div>
+        <div class="corner-bl"></div>
+        <div class="corner-br"></div>
+        <div class="panel-header">
+          <div class="panel-icon">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                fill-rule="evenodd"
+                d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 8.707 9.293a1 1 0 00-1.414 0l-2 2a1 1 0 101.414 1.414L8 10.414l1.293 1.293a1 1 0 001.414 0l4-4z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </div>
+          <h3 class="panel-title">工艺质量分析</h3>
+        </div>
+        <div class="chart-area">
+          <EChart :option="processQualityOption" @click="openProcessQualityModal" />
+        </div>
+      </div>
     </div>
+
+    <!-- 工艺质量分析：点击柱 → 各产线问题数/整改封闭数 -->
+    <Teleport to="body">
+      <div
+        v-if="processQualityModalOpen && processQualityModalRow"
+        class="defect-modal-mask"
+        @click.self="closeProcessQualityModal"
+      >
+        <div class="defect-modal" role="dialog" aria-modal="true">
+          <div class="defect-modal-corner tl"></div>
+          <div class="defect-modal-corner tr"></div>
+          <div class="defect-modal-corner bl"></div>
+          <div class="defect-modal-corner br"></div>
+
+          <button
+            type="button"
+            class="defect-modal-close"
+            aria-label="关闭"
+            @click="closeProcessQualityModal"
+          >
+            ×
+          </button>
+
+          <div class="defect-modal-header">
+            <h3 class="defect-modal-title">
+              {{ processQualityModalRow.name }} · 产线明细
+            </h3>
+          </div>
+
+          <div class="defect-modal-body">
+            <div class="defect-modal-stats">
+              <div class="stat-card">
+                <span class="stat-label">合计问题数</span>
+                <span class="stat-value accent">{{ processQualityModalRow.issue }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">合计整改封闭数</span>
+                <span class="stat-value">{{ processQualityModalRow.closed }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">闭环率</span>
+                <span class="stat-value accent">
+                  {{ processQualityModalRow.issue ? ((processQualityModalRow.closed / processQualityModalRow.issue) * 100).toFixed(1) : '0.0' }}%
+                </span>
+              </div>
+            </div>
+
+            <div class="defect-modal-meta">
+              <span>口径：造型 / 熔炼 / 清理三产线汇总</span>
+            </div>
+
+            <div class="defect-modal-table-wrap">
+              <table class="defect-modal-table">
+                <thead>
+                  <tr>
+                    <th>产线</th>
+                    <th>问题数</th>
+                    <th>整改封闭数</th>
+                    <th>闭环率</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="line in processQualityModalRow.lines" :key="line.name">
+                    <td>{{ line.name }}</td>
+                    <td class="num">{{ line.issue }}</td>
+                    <td class="num">{{ line.closed }}</td>
+                    <td class="num accent">
+                      {{ line.issue ? ((line.closed / line.issue) * 100).toFixed(1) : '0.0' }}%
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -1063,41 +1304,7 @@ const zeroPpmOption = computed(() => createZeroPpmOption(zeroPpmPeriod.value))
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
 }
 
-/* 年度废品率：内废 / 外废图例 + 当前轮播维度 */
-.defect-legend {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px 16px;
-  flex-shrink: 0;
-  margin-bottom: 2px;
-}
-
-.defect-scope-label {
-  color: #ffd91a;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.defect-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #a9c9d4;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.defect-legend-item .swatch {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
-  flex-shrink: 0;
-}
-
+/* 年度废品率图区域 */
 .defect-chart-area {
   min-height: 0;
   flex: 1;
@@ -1584,11 +1791,43 @@ const zeroPpmOption = computed(() => createZeroPpmOption(zeroPpmPeriod.value))
   text-shadow: 0 0 8px rgba(31, 204, 255, 0.25);
 }
 
-/* 切换按钮样式 */
+/* 切换按钮样式：与成本/设备大屏一致（分段拼接，无 gap） */
 .tab-buttons {
   display: flex;
-  gap: 8px;
   margin-left: auto;
+  flex-shrink: 0;
+}
+
+.tab-button {
+  background: rgba(4, 24, 33, 0.88);
+  border: 1px solid rgba(0, 184, 225, 0.4);
+  color: #9cc8d5;
+  font-size: 12px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: all 0.3s;
+  white-space: nowrap;
+}
+
+.tab-button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.tab-button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.tab-button.active {
+  background: linear-gradient(180deg, rgba(0, 177, 220, 0.46), rgba(0, 101, 135, 0.34));
+  border-color: #26d5ff;
+  color: #effcff;
+  box-shadow: inset 0 0 10px rgba(38, 213, 255, 0.18);
+}
+
+.tab-button:hover {
+  color: #effcff;
+  background: linear-gradient(180deg, rgba(0, 177, 220, 0.46), rgba(0, 101, 135, 0.34));
+  border-color: #26d5ff;
 }
 
 /* 主要产品质量情况：表头固定 + 内容自动上滚 */
@@ -1700,14 +1939,21 @@ const zeroPpmOption = computed(() => createZeroPpmOption(zeroPpmPeriod.value))
   color: #9cc8d5 !important;
   background: rgba(4, 24, 33, 0.88) !important;
   border: 1px solid rgba(0, 184, 225, 0.4) !important;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 11px;
+  padding: 6px 12px !important;
+  border-radius: 0 !important;
+  font-size: 12px !important;
   cursor: pointer;
   transition: all 0.3s ease;
-  min-width: 50px;
   text-align: center;
   white-space: nowrap;
+}
+
+.dashboard-container .tab-button:first-child {
+  border-radius: 4px 0 0 4px !important;
+}
+
+.dashboard-container .tab-button:last-child {
+  border-radius: 0 4px 4px 0 !important;
 }
 
 .dashboard-container .tab-button:hover,
@@ -1716,6 +1962,13 @@ const zeroPpmOption = computed(() => createZeroPpmOption(zeroPpmPeriod.value))
   background: linear-gradient(180deg, rgba(0, 177, 220, 0.46), rgba(0, 101, 135, 0.34)) !important;
   border-color: #26d5ff !important;
   box-shadow: inset 0 0 10px rgba(38, 213, 255, 0.18);
+}
+
+.dashboard-container .tab-buttons {
+  display: flex !important;
+  margin-left: auto !important;
+  flex-shrink: 0 !important;
+  gap: 0 !important;
 }
 
 /* 质量指标tab样式 */

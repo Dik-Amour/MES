@@ -348,9 +348,103 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/screen-data/scrap-loss',
+    redirect: '/cost-indicators/scrap-loss'
+  },
+  // 成本指标（滨海成本可视化数据导入）
+  {
+    path: '/cost-indicators',
+    redirect: '/cost-indicators/line-cost'
+  },
+  {
+    path: '/cost-indicators/indicator-data',
+    name: 'CostIndicatorDataImport',
+    component: () => import('@/views/cost-indicators/IndicatorDataImport.vue'),
+    meta: { requiresAuth: true, title: '成本指标管理' }
+  },
+  {
+    path: '/cost-indicators/line-cost',
+    name: 'LineCostImport',
+    component: () => import('@/views/cost-indicators/LineCostImport.vue'),
+    meta: { requiresAuth: true, title: '产线成本管理' }
+  },
+  {
+    path: '/cost-indicators/manufacturing-cost',
+    name: 'ManufacturingCostImport',
+    component: () => import('@/views/cost-indicators/ManufacturingCostImport.vue'),
+    meta: { requiresAuth: true, title: '制造成本管理' }
+  },
+  {
+    path: '/cost-indicators/scrap-loss',
     name: 'ScrapLossImport',
     component: () => import('@/views/screen-data/ScrapLossImport.vue'),
     meta: { requiresAuth: true, title: '吨均废品损失' }
+  },
+  // 兼容旧路径
+  {
+    path: '/cost-indicators/subject-cost',
+    redirect: '/cost-indicators/line-cost'
+  },
+  // 质量指标（滨海质量可视化数据导入）
+  {
+    path: '/quality-indicators',
+    redirect: '/quality-indicators/indicator-data'
+  },
+  {
+    path: '/quality-indicators/indicator-data',
+    name: 'YearlyDefectRateImport',
+    component: () => import('@/views/quality-indicators/IndicatorDataImport.vue'),
+    meta: { requiresAuth: true, title: '年度废品率' }
+  },
+  {
+    path: '/quality-indicators/zero-ppm',
+    name: 'ZeroPpmImport',
+    component: () => import('@/views/quality-indicators/YearMonthMetricImport.vue'),
+    meta: { requiresAuth: true, title: '生产零公里PPM', metric: 'zero-ppm' }
+  },
+  {
+    path: '/quality-indicators/scrap-loss-total',
+    name: 'ScrapLossTotalImport',
+    component: () => import('@/views/quality-indicators/YearMonthMetricImport.vue'),
+    meta: { requiresAuth: true, title: '废品损失总额', metric: 'scrap-loss-total' }
+  },
+  {
+    path: '/quality-indicators/process-quality',
+    name: 'ProcessQualityImport',
+    component: () => import('@/views/quality-indicators/ProcessQualityImport.vue'),
+    meta: { requiresAuth: true, title: '工艺质量分析' }
+  },
+  {
+    path: '/quality-indicators/series-scrap',
+    redirect: '/quality-indicators/series-scrap/daji'
+  },
+  {
+    path: '/quality-indicators/series-scrap/:seriesKey',
+    name: 'SeriesScrapImport',
+    component: () => import('@/views/quality-indicators/SeriesScrapImport.vue'),
+    meta: { requiresAuth: true, title: '系列废品率' }
+  },
+  // 人员指标（滨海人员可视化数据导入）
+  {
+    path: '/personnel-indicators',
+    redirect: '/personnel-indicators/position-stats'
+  },
+  {
+    path: '/personnel-indicators/position-stats',
+    name: 'PersonPositionStatsImport',
+    component: () => import('@/views/personnel-indicators/PositionStatsImport.vue'),
+    meta: { requiresAuth: true, title: '人员岗位统计' }
+  },
+  {
+    path: '/personnel-indicators/training-stats',
+    name: 'PersonTrainingStatsImport',
+    component: () => import('@/views/personnel-indicators/TrainingStatsImport.vue'),
+    meta: { requiresAuth: true, title: '人员培训统计' }
+  },
+  {
+    path: '/personnel-indicators/multi-skill',
+    name: 'MultiSkillImport',
+    component: () => import('@/views/personnel-indicators/MultiSkillImport.vue'),
+    meta: { requiresAuth: true, title: '多技能水平' }
   },
   // PDA操作路由
   {

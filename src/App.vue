@@ -114,6 +114,42 @@
             <a-menu-item key="/binhai-dashboard/core-team">制芯班组可视化</a-menu-item>
           </a-sub-menu>
 
+          <a-sub-menu key="cost-indicators">
+            <template #icon>
+              <DatabaseOutlined />
+            </template>
+            <template #title>成本指标</template>
+            <a-menu-item key="/cost-indicators/indicator-data">成本指标管理</a-menu-item>
+            <a-menu-item key="/cost-indicators/line-cost">产线成本管理</a-menu-item>
+            <a-menu-item key="/cost-indicators/manufacturing-cost">制造成本管理</a-menu-item>
+            <a-menu-item key="/cost-indicators/scrap-loss">吨均废品损失</a-menu-item>
+          </a-sub-menu>
+
+          <a-sub-menu key="quality-indicators">
+            <template #icon>
+              <DatabaseOutlined />
+            </template>
+            <template #title>质量指标</template>
+            <a-menu-item key="/quality-indicators/indicator-data">年度废品率</a-menu-item>
+            <a-menu-item key="/quality-indicators/zero-ppm">生产零公里PPM</a-menu-item>
+            <a-menu-item key="/quality-indicators/scrap-loss-total">废品损失总额</a-menu-item>
+            <a-menu-item key="/quality-indicators/process-quality">工艺质量分析</a-menu-item>
+            <a-menu-item key="/quality-indicators/series-scrap/daji">大机废品率</a-menu-item>
+            <a-menu-item key="/quality-indicators/series-scrap/zhongsuji">中速机废品率</a-menu-item>
+            <a-menu-item key="/quality-indicators/series-scrap/boduian">博杜安废品率</a-menu-item>
+            <a-menu-item key="/quality-indicators/series-scrap/zhongweichai">重潍柴废品率</a-menu-item>
+          </a-sub-menu>
+
+          <a-sub-menu key="personnel-indicators">
+            <template #icon>
+              <DatabaseOutlined />
+            </template>
+            <template #title>人员指标</template>
+            <a-menu-item key="/personnel-indicators/position-stats">人员岗位统计</a-menu-item>
+            <a-menu-item key="/personnel-indicators/training-stats">人员培训统计</a-menu-item>
+            <a-menu-item key="/personnel-indicators/multi-skill">多技能水平</a-menu-item>
+          </a-sub-menu>
+
           <a-sub-menu key="screen-config">
             <template #icon>
               <DesktopOutlined />
@@ -136,7 +172,6 @@
             <a-menu-item key="/screen-data/external-scrap-report">外部废品率报表</a-menu-item>
             <a-menu-item key="/screen-data/casting-plating-rate">铸件刷镀率</a-menu-item>
             <a-menu-item key="/screen-data/test-fault-rate">试车故障率</a-menu-item>
-            <a-menu-item key="/screen-data/scrap-loss">吨均废品损失</a-menu-item>
           </a-sub-menu>
 
           <a-sub-menu key="andon">
@@ -373,6 +408,9 @@ const parentKeyMap: Array<[string, string]> = [
   ['/wip', 'wip'],
   ['/dashboard', 'visualization'],
   ['/binhai-dashboard', 'binhai-visualization'],
+  ['/cost-indicators', 'cost-indicators'],
+  ['/quality-indicators', 'quality-indicators'],
+  ['/personnel-indicators', 'personnel-indicators'],
   ['/screen-config', 'screen-config'],
   ['/screen-data', 'screen-data'],
   ['/andon', 'andon'],

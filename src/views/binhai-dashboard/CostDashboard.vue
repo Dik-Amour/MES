@@ -197,8 +197,10 @@ const lineCostByMonth: Record<number, number[]> = {
   12: [4320, 5920, 2180]
 }
 
-/** 演示：各产线科目成本项（元/吨），弹框横向柱状用 */
-const lineSubjectCostByLine: Record<string, { name: string; value: number }[]> = {
+/** 弹框：产线 × 月份 × 成本项 — 读取导入页 mes_cost_line_data.subjects */
+const LINE_COST_STORAGE_KEY = 'mes_cost_line_data'
+
+const defaultLineSubjectCostByLine: Record<string, { name: string; value: number }[]> = {
   造型: [
     { name: '原材料成本', value: 1680 },
     { name: '辅助材料成本', value: 820 },
@@ -229,6 +231,41 @@ const lineSubjectCostByLine: Record<string, { name: string; value: number }[]> =
     { name: '机物料成本', value: 95 },
     { name: '低值易耗成本', value: 45 }
   ]
+}
+
+/** 按产线 + 年月读取成本项；无数据回退演示 */
+function loadLineSubjectCost(
+  line: string,
+  monthIndex: number
+): { name: string; value: number }[] {
+  try {
+    const raw = localStorage.getItem(LINE_COST_STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw) as {
+        subjects?: Record<string, Record<string, Record<string, number>>>
+      }
+      const year = new Date().getFullYear()
+      const key = `${year}-${String(monthIndex + 1).padStart(2, '0')}`
+      const map = parsed.subjects?.[key]?.[line]
+      if (map && Object.keys(map).length) {
+        return Object.entries(map).map(([name, value]) => ({ name, value }))
+      }
+      // 兼容任意年：找最近有该产线数据的月
+      const subjects = parsed.subjects
+      if (subjects) {
+        const keys = Object.keys(subjects).sort().reverse()
+        for (const k of keys) {
+          const m = subjects[k]?.[line]
+          if (m && Object.keys(m).length) {
+            return Object.entries(m).map(([name, value]) => ({ name, value }))
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return defaultLineSubjectCostByLine[line] ?? []
 }
 
 /** 成本占比分析：科目成本（今年 / 去年），单位元/吨 */
@@ -546,8 +583,9 @@ const SUBJECT_BAR_COLORS: Record<string, string> = {
 }
 
 function createLineSubjectCostOption(lineName: string): EChartsOption {
-  // 类目轴默认自下而上：升序排列使最大值在最上方
-  const items = [...(lineSubjectCostByLine[lineName] ?? [])].sort((a, b) => a.value - b.value)
+  const items = loadLineSubjectCost(lineName, selectedLineCostMonth.value).sort(
+    (a, b) => a.value - b.value
+  )
   const monthLabel =
     yearMonthOptions.find((item) => item.value === selectedLineCostMonth.value)?.label ?? ''
   return {
@@ -557,7 +595,7 @@ function createLineSubjectCostOption(lineName: string): EChartsOption {
       axisPointer: { type: 'shadow' },
       formatter: (params: any) => {
         const p = Array.isArray(params) ? params[0] : params
-        return `${monthLabel} · ${p.name}<br/><b>${p.value} 元/吨</b>`
+        return `${monthLabel} · ${p.name}<br/><b>${p.value} 元</b>`
       }
     },
     grid: {
@@ -569,7 +607,7 @@ function createLineSubjectCostOption(lineName: string): EChartsOption {
     },
     xAxis: {
       type: 'value',
-      name: '元/吨',
+      name: '元',
       nameLocation: 'middle',
       nameGap: 24,
       nameTextStyle: { color: '#a9c9d4', fontSize: 12 },
@@ -621,7 +659,7 @@ function createLineSubjectCostOption(lineName: string): EChartsOption {
           color: '#f4fdff',
           fontSize: 13,
           fontWeight: 700,
-          formatter: '{c} 元/吨'
+          formatter: '{c} 元'
         }
       }
     ]
@@ -894,7 +932,7 @@ const lineSubjectCostOption = computed(() =>
   createLineSubjectCostOption(lineCostModalLine.value)
 )
 const lineSubjectCostCount = computed(
-  () => lineSubjectCostByLine[lineCostModalLine.value]?.length ?? 0
+  () => loadLineSubjectCost(lineCostModalLine.value, selectedLineCostMonth.value).length
 )
 const lineCostModalChartRef = ref<HTMLElement | null>(null)
 let lineCostModalChart: echarts.ECharts | null = null
@@ -1268,7 +1306,7 @@ onUnmounted(() => {
             </h3>
             <div class="line-cost-modal-meta">
               <span>月份：{{ lineCostModalMonthLabel }}</span>
-              <span>单位：元/吨</span>
+              <span>单位：元</span>
               <span>共 {{ lineSubjectCostCount }} 项</span>
             </div>
           </div>
