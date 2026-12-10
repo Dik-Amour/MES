@@ -292,6 +292,12 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, title: '清理产线可视化' }
   },
   {
+    path: '/binhai-dashboard/smelting-line',
+    name: 'BinhaiSmeltingLineDashboard',
+    component: () => import('@/views/binhai-dashboard/SmeltingLineDashboard.vue'),
+    meta: { requiresAuth: true, title: '熔炼产线可视化' }
+  },
+  {
     path: '/binhai-dashboard/team-line',
     name: 'BinhaiTeamLineDashboard',
     component: () => import('@/views/binhai-dashboard/TeamLineDashboard.vue'),

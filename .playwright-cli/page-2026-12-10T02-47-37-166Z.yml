@@ -1,0 +1,214 @@
+- generic [ref=e3]:
+  - complementary [ref=e107]:
+    - generic [ref=e108]:
+      - generic [ref=e109]:
+        - img "dashboard" [ref=e111]
+        - generic [ref=e114]: MES系统
+      - menu [ref=e115]:
+        - menuitem [ref=e116] [cursor=pointer]:
+          - generic [ref=e117]:
+            - img "home" [ref=e118]
+            - text: 首页
+        - generic [ref=e121] [cursor=pointer]:
+          - img "calendar" [ref=e122]
+          - generic [ref=e125]: 清理计划
+        - generic [ref=e126] [cursor=pointer]:
+          - img "tool" [ref=e127]
+          - generic [ref=e130]: 清理生产记录
+        - generic [ref=e131] [cursor=pointer]:
+          - img "inbox" [ref=e132]
+          - generic [ref=e135]: 在制品管理
+        - generic [ref=e136] [cursor=pointer]:
+          - img "fund" [ref=e137]
+          - generic [ref=e140]: 寒亭可视化
+        - generic [active] [ref=e141] [cursor=pointer]:
+          - img "fund" [ref=e142]
+          - generic [ref=e145]: 滨海可视化
+        - list [ref=e446]:
+          - menuitem "生产可视化大屏" [ref=e447] [cursor=pointer]
+          - menuitem "设备可视化大屏" [ref=e449] [cursor=pointer]
+          - menuitem "质量可视化大屏" [ref=e451] [cursor=pointer]
+          - menuitem "人员可视化大屏" [ref=e453] [cursor=pointer]
+          - menuitem "成本可视化大屏" [ref=e455] [cursor=pointer]
+          - menuitem "造型产线可视化" [ref=e457] [cursor=pointer]
+          - menuitem "清理产线可视化" [ref=e459] [cursor=pointer]
+          - menuitem "熔炼产线可视化" [ref=e461] [cursor=pointer]
+          - menuitem "造型班组可视化" [ref=e463] [cursor=pointer]
+          - menuitem "制芯班组可视化" [ref=e465] [cursor=pointer]
+        - generic [ref=e146] [cursor=pointer]:
+          - img "desktop" [ref=e147]
+          - generic [ref=e150]: 大屏组态管理
+        - generic [ref=e151] [cursor=pointer]:
+          - img "database" [ref=e152]
+          - generic [ref=e155]: 大屏指标数据管理
+        - generic [ref=e156] [cursor=pointer]:
+          - img "alert" [ref=e157]
+          - generic [ref=e160]: 安灯异常管理
+        - generic [ref=e161] [cursor=pointer]:
+          - img "bar-chart" [ref=e162]
+          - generic [ref=e165]: 生产报表
+        - generic [ref=e166] [cursor=pointer]:
+          - img "mobile" [ref=e167]
+          - generic [ref=e170]: PDA操作
+        - generic [ref=e171] [cursor=pointer]:
+          - img "tool" [ref=e172]
+          - generic [ref=e175]: 制芯计划
+        - generic [ref=e176] [cursor=pointer]:
+          - img "inbox" [ref=e177]
+          - generic [ref=e180]: 制芯生产管理
+        - generic [ref=e181] [cursor=pointer]:
+          - img "safety" [ref=e182]
+          - generic [ref=e186]: 现场管理
+        - generic [ref=e187] [cursor=pointer]:
+          - img "tool" [ref=e188]
+          - generic [ref=e191]: 工艺管理
+        - generic [ref=e192] [cursor=pointer]:
+          - img "tool" [ref=e193]
+          - generic [ref=e196]: 工装管理
+        - generic [ref=e197] [cursor=pointer]:
+          - img "user" [ref=e198]
+          - generic [ref=e201]: 用户管理
+        - generic [ref=e202] [cursor=pointer]:
+          - img "setting" [ref=e203]
+          - generic [ref=e206]: 系统管理
+  - generic [ref=e207]:
+    - generic [ref=e208]:
+      - button [ref=e210] [cursor=pointer]:
+        - img "menu-fold" [ref=e211]
+      - generic [ref=e215]:
+        - button [ref=e217] [cursor=pointer]:
+          - img "bulb" [ref=e218]
+        - generic [ref=e222] [cursor=pointer]:
+          - img "user" [ref=e225]
+          - generic [ref=e228]: admin
+    - main [ref=e229]:
+      - navigation [ref=e230]:
+        - list [ref=e231]:
+          - listitem [ref=e232]:
+            - link [ref=e234] [cursor=pointer]:
+              - /url: "#/"
+              - img "home" [ref=e235]
+              - text: 首页
+      - generic [ref=e238]:
+        - generic [ref=e239]: 查询条件
+        - generic [ref=e240]:
+          - generic [ref=e241]: 所属组织
+          - generic [ref=e243]:
+            - combobox [ref=e245]
+            - generic "寒亭材料成型中心" [ref=e246]
+      - generic [ref=e247]:
+        - generic [ref=e248]:
+          - generic [ref=e252]:
+            - generic [ref=e253]: 总用户数
+            - generic [ref=e254]:
+              - img "user" [ref=e256]
+              - generic [ref=e259]: 1,128
+          - generic [ref=e264]:
+            - generic [ref=e265]: 今日订单
+            - generic [ref=e266]:
+              - img "shopping-cart" [ref=e268]
+              - generic [ref=e271]: "93"
+          - generic [ref=e276]:
+            - generic [ref=e277]: 生产完成率
+            - generic [ref=e278]:
+              - img "line-chart" [ref=e280]
+              - generic [ref=e283]:
+                - generic [ref=e284]: "85"
+                - text: ".6"
+              - generic [ref=e285]: "%"
+          - generic [ref=e289]:
+            - generic [ref=e290]: 设备运行
+            - generic [ref=e291]:
+              - img "setting" [ref=e293]
+              - generic [ref=e296]: "12"
+              - generic [ref=e298]: 台
+        - generic [ref=e299]:
+          - generic [ref=e301]:
+            - generic [ref=e302]: 快捷操作
+            - generic [ref=e306]:
+              - button "plus 新建订单" [ref=e308] [cursor=pointer]:
+                - img "plus" [ref=e309]
+                - generic [ref=e313]: 新建订单
+              - button "user-add 添加用户" [ref=e315] [cursor=pointer]:
+                - img "user-add" [ref=e316]
+                - generic [ref=e319]: 添加用户
+              - button "check-circle 设备检查" [ref=e321] [cursor=pointer]:
+                - img "check-circle" [ref=e322]
+                - generic [ref=e326]: 设备检查
+              - button "export 导出数据" [ref=e328] [cursor=pointer]:
+                - img "export" [ref=e329]
+                - generic [ref=e332]: 导出数据
+          - generic [ref=e334]:
+            - generic [ref=e335]: 系统通知
+            - list [ref=e342]:
+              - listitem [ref=e343]:
+                - generic [ref=e345]:
+                  - heading "系统 系统维护通知" [level=4] [ref=e346]:
+                    - generic [ref=e347]: 系统
+                    - text: 系统维护通知
+                  - generic [ref=e348]: 2024-01-15 10:00
+              - listitem [ref=e349]:
+                - generic [ref=e351]:
+                  - 'heading "设备 设备 #3 需要维护" [level=4] [ref=e352]':
+                    - generic [ref=e353]: 设备
+                    - text: "设备 #3 需要维护"
+                  - generic [ref=e354]: 2024-01-15 09:30
+              - listitem [ref=e355]:
+                - generic [ref=e357]:
+                  - 'heading "订单 订单 #12345 延期" [level=4] [ref=e358]':
+                    - generic [ref=e359]: 订单
+                    - text: "订单 #12345 延期"
+                  - generic [ref=e360]: 2024-01-15 08:15
+        - generic [ref=e363]:
+          - generic [ref=e365]:
+            - generic [ref=e366]: 最近订单
+            - button "查看全部" [ref=e368] [cursor=pointer]
+          - generic [ref=e373]:
+            - table [ref=e377]:
+              - rowgroup [ref=e379]:
+                - row [ref=e380]:
+                  - columnheader "订单号" [ref=e381]
+                  - columnheader "客户" [ref=e382]
+                  - columnheader "金额" [ref=e383]
+                  - columnheader "状态" [ref=e384]
+                  - columnheader "创建时间" [ref=e385]
+                  - columnheader "操作" [ref=e386]
+              - rowgroup [ref=e387]:
+                - row [ref=e388]:
+                  - cell "ORD-2024-001" [ref=e389]
+                  - cell "客户A" [ref=e390]
+                  - cell "15000" [ref=e391]
+                  - cell "已完成" [ref=e392]
+                  - cell "2024-01-15 10:00:00" [ref=e394]
+                  - cell [ref=e395]:
+                    - generic [ref=e396]:
+                      - button "查看" [ref=e398] [cursor=pointer]
+                      - button "编辑" [ref=e401] [cursor=pointer]
+                - row [ref=e403]:
+                  - cell "ORD-2024-002" [ref=e404]
+                  - cell "客户B" [ref=e405]
+                  - cell "23000" [ref=e406]
+                  - cell "处理中" [ref=e407]
+                  - cell "2024-01-15 09:30:00" [ref=e409]
+                  - cell [ref=e410]:
+                    - generic [ref=e411]:
+                      - button "查看" [ref=e413] [cursor=pointer]
+                      - button "编辑" [ref=e416] [cursor=pointer]
+                - row [ref=e418]:
+                  - cell "ORD-2024-003" [ref=e419]
+                  - cell "客户C" [ref=e420]
+                  - cell "8000" [ref=e421]
+                  - cell "待处理" [ref=e422]
+                  - cell "2024-01-15 08:15:00" [ref=e424]
+                  - cell [ref=e425]:
+                    - generic [ref=e426]:
+                      - button "查看" [ref=e428] [cursor=pointer]
+                      - button "编辑" [ref=e431] [cursor=pointer]
+            - list [ref=e433]:
+              - listitem "上一页" [ref=e434]:
+                - button [disabled] [ref=e435]:
+                  - img "left" [ref=e436]
+              - listitem "1" [ref=e439] [cursor=pointer]
+              - listitem "下一页" [ref=e441]:
+                - button [disabled] [ref=e442]:
+                  - img "right" [ref=e443]

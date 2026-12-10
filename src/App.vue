@@ -110,6 +110,7 @@
             <a-menu-item key="/binhai-dashboard/cost">成本可视化大屏</a-menu-item>
             <a-menu-item key="/binhai-dashboard/molding-line">造型产线可视化</a-menu-item>
             <a-menu-item key="/binhai-dashboard/cleaning-line">清理产线可视化</a-menu-item>
+            <a-menu-item key="/binhai-dashboard/smelting-line">熔炼产线可视化</a-menu-item>
             <a-menu-item key="/binhai-dashboard/team-line">造型班组可视化</a-menu-item>
             <a-menu-item key="/binhai-dashboard/core-team">制芯班组可视化</a-menu-item>
           </a-sub-menu>

@@ -1,0 +1,165 @@
+- generic [ref=e3]:
+  - complementary [ref=e107]:
+    - generic [ref=e108]:
+      - generic [ref=e109]:
+        - img "dashboard" [ref=e111]
+        - generic [ref=e114]: MES系统
+      - menu [ref=e115]:
+        - menuitem [ref=e116] [cursor=pointer]:
+          - generic [ref=e117]:
+            - img "home" [ref=e118]
+            - text: 首页
+        - generic [ref=e121] [cursor=pointer]:
+          - img "calendar" [ref=e122]
+          - generic [ref=e125]: 清理计划
+        - generic [ref=e126] [cursor=pointer]:
+          - img "tool" [ref=e127]
+          - generic [ref=e130]: 清理生产记录
+        - generic [ref=e131] [cursor=pointer]:
+          - img "inbox" [ref=e132]
+          - generic [ref=e135]: 在制品管理
+        - generic [ref=e136] [cursor=pointer]:
+          - img "fund" [ref=e137]
+          - generic [ref=e140]: 寒亭可视化
+        - generic [ref=e141] [cursor=pointer]:
+          - img "fund" [ref=e142]
+          - generic [ref=e145]: 滨海可视化
+        - list [ref=e446]:
+          - menuitem "生产可视化大屏" [ref=e447] [cursor=pointer]
+          - menuitem "设备可视化大屏" [ref=e449] [cursor=pointer]
+          - menuitem "质量可视化大屏" [ref=e451] [cursor=pointer]
+          - menuitem "人员可视化大屏" [ref=e453] [cursor=pointer]
+          - menuitem "成本可视化大屏" [ref=e455] [cursor=pointer]
+          - menuitem "造型产线可视化" [ref=e457] [cursor=pointer]
+          - menuitem "清理产线可视化" [ref=e459] [cursor=pointer]
+          - menuitem "熔炼产线可视化" [active] [ref=e461] [cursor=pointer]
+          - menuitem "造型班组可视化" [ref=e463] [cursor=pointer]
+          - menuitem "制芯班组可视化" [ref=e465] [cursor=pointer]
+        - generic [ref=e146] [cursor=pointer]:
+          - img "desktop" [ref=e147]
+          - generic [ref=e150]: 大屏组态管理
+        - generic [ref=e151] [cursor=pointer]:
+          - img "database" [ref=e152]
+          - generic [ref=e155]: 大屏指标数据管理
+        - generic [ref=e156] [cursor=pointer]:
+          - img "alert" [ref=e157]
+          - generic [ref=e160]: 安灯异常管理
+        - generic [ref=e161] [cursor=pointer]:
+          - img "bar-chart" [ref=e162]
+          - generic [ref=e165]: 生产报表
+        - generic [ref=e166] [cursor=pointer]:
+          - img "mobile" [ref=e167]
+          - generic [ref=e170]: PDA操作
+        - generic [ref=e171] [cursor=pointer]:
+          - img "tool" [ref=e172]
+          - generic [ref=e175]: 制芯计划
+        - generic [ref=e176] [cursor=pointer]:
+          - img "inbox" [ref=e177]
+          - generic [ref=e180]: 制芯生产管理
+        - generic [ref=e181] [cursor=pointer]:
+          - img "safety" [ref=e182]
+          - generic [ref=e186]: 现场管理
+        - generic [ref=e187] [cursor=pointer]:
+          - img "tool" [ref=e188]
+          - generic [ref=e191]: 工艺管理
+        - generic [ref=e192] [cursor=pointer]:
+          - img "tool" [ref=e193]
+          - generic [ref=e196]: 工装管理
+        - generic [ref=e197] [cursor=pointer]:
+          - img "user" [ref=e198]
+          - generic [ref=e201]: 用户管理
+        - generic [ref=e202] [cursor=pointer]:
+          - img "setting" [ref=e203]
+          - generic [ref=e206]: 系统管理
+  - generic [ref=e207]:
+    - generic [ref=e208]:
+      - button [ref=e210] [cursor=pointer]:
+        - img "menu-fold" [ref=e211]
+      - generic [ref=e215]:
+        - button [ref=e217] [cursor=pointer]:
+          - img "bulb" [ref=e218]
+        - generic [ref=e222] [cursor=pointer]:
+          - img "user" [ref=e225]
+          - generic [ref=e228]: admin
+    - main [ref=e229]:
+      - generic [ref=e467]:
+        - generic [ref=e468]:
+          - generic [ref=e469]: 2026年12月10日 星期四
+          - generic [ref=e471]:
+            - generic [ref=e472]: ◆ ◆ ◆
+            - generic [ref=e473]: 熔炼产线可视化
+            - generic [ref=e474]: ◆ ◆ ◆
+        - generic [ref=e477]:
+          - generic [ref=e479]:
+            - generic [ref=e480]: 熔炼计划完成率
+            - generic [ref=e481]: 96.8%
+          - generic [ref=e486]:
+            - generic [ref=e487]: 铁水产出量
+            - generic [ref=e488]: 1520吨
+          - generic [ref=e493]:
+            - generic [ref=e494]: 铁水温度合格率
+            - generic [ref=e495]: 97.2%
+          - generic [ref=e500]:
+            - generic [ref=e501]: 炉前成分合格率
+            - generic [ref=e502]: 98.1%
+          - generic [ref=e507]:
+            - generic [ref=e508]: 球化合格率
+            - generic [ref=e509]: 96.5%
+          - generic [ref=e514]:
+            - generic [ref=e515]: 废钢配比准确率
+            - generic [ref=e516]: 95.4%
+          - generic [ref=e521]:
+            - generic [ref=e522]: 吨均熔炼电耗
+            - generic [ref=e523]: 352kWh/吨
+          - generic [ref=e528]:
+            - generic [ref=e529]: 设备可动率
+            - generic [ref=e530]: 93.8%
+          - generic [ref=e535]:
+            - generic [ref=e536]: MTBF
+            - generic [ref=e537]: 46.2小时
+          - generic [ref=e542]:
+            - generic [ref=e543]: MTTR
+            - generic [ref=e544]: 2.1小时
+          - generic [ref=e549]:
+            - generic [ref=e550]: 主要生产设备故障停机率
+            - generic [ref=e551]: 2.6%
+          - generic [ref=e556]:
+            - generic [ref=e557]: 吨均制造成本
+            - generic [ref=e558]: 214元/吨
+        - generic [ref=e562]:
+          - generic [ref=e563]:
+            - generic [ref=e569]:
+              - heading "熔炼产出分析" [level=3] [ref=e573]
+              - generic [ref=e574]:
+                - button "1#电炉" [ref=e575] [cursor=pointer]
+                - button "2#电炉" [ref=e576] [cursor=pointer]
+                - button "3#电炉" [ref=e577] [cursor=pointer]
+                - button "混铁炉" [ref=e578] [cursor=pointer]
+            - generic [ref=e588]:
+              - heading "生产统计" [level=3] [ref=e592]
+              - generic [ref=e593]:
+                - button "吨位" [ref=e594] [cursor=pointer]
+                - button "炉数" [ref=e595] [cursor=pointer]
+          - generic [ref=e600]:
+            - generic [ref=e606]:
+              - heading "质量分析" [level=3] [ref=e610]
+              - generic [ref=e611]:
+                - button "球化合格率" [ref=e612] [cursor=pointer]
+                - button "成分合格率" [ref=e613] [cursor=pointer]
+                - button "温度合格率" [ref=e614] [cursor=pointer]
+            - heading "人员分析" [level=3] [ref=e628]
+          - generic [ref=e633]:
+            - generic [ref=e639]:
+              - heading "设备分析" [level=3] [ref=e643]
+              - generic [ref=e646] [cursor=pointer]:
+                - combobox [ref=e648]
+                - generic [ref=e649]: MTTR
+            - generic [ref=e654]:
+              - generic [ref=e659]:
+                - heading "成本分析" [level=3] [ref=e663]
+                - generic [ref=e664]:
+                  - button "趋势" [ref=e665] [cursor=pointer]
+                  - button "占比" [ref=e666] [cursor=pointer]
+              - generic [ref=e669] [cursor=pointer]:
+                - combobox [ref=e671]
+                - generic [ref=e672]: 废钢生铁
