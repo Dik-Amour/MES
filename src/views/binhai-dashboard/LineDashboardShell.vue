@@ -49,11 +49,13 @@ const props = withDefaults(
   defineProps<{
     title: string
     weather?: string
-    indicators: ShellIndicator[]
+    /** 可选：传空或不传则不渲染顶部指标栏 */
+    indicators?: ShellIndicator[]
     panels: ShellPanel[]
   }>(),
   {
-    weather: '潍坊 18℃ 晴'
+    weather: '潍坊 18℃ 晴',
+    indicators: () => []
   }
 )
 
@@ -81,6 +83,9 @@ const columns = computed(() => {
   const list = props.panels.slice(0, 6)
   return [list.slice(0, 2), list.slice(2, 4), list.slice(4, 6)]
 })
+
+/** 无顶部指标栏时拉高面板，补回指标带占用的高度 */
+const panelHeight = computed(() => (props.indicators.length ? 386 : 450))
 </script>
 
 <template>
@@ -104,8 +109,8 @@ const columns = computed(() => {
     </DashboardHeader>
     <DashboardHeader v-else :title="title" :weather="weather" variant="fui" />
 
-    <!-- 指标行 -->
-    <div class="top-indicators">
+    <!-- 指标行：仅在传入非空指标时渲染 -->
+    <div v-if="indicators.length" class="top-indicators">
       <div
         v-for="item in indicators"
         :key="item.label"
@@ -138,7 +143,12 @@ const columns = computed(() => {
     <!-- 六宫格：3 列 × 2 行 -->
     <div class="main-content">
       <div v-for="(column, columnIndex) in columns" :key="columnIndex" class="column">
-        <div v-for="panel in column" :key="panel.title" class="data-panel" style="height: 386px">
+        <div
+          v-for="panel in column"
+          :key="panel.title"
+          class="data-panel"
+          :style="{ height: `${panelHeight}px` }"
+        >
           <div class="corner-tl"></div>
           <div class="corner-tr"></div>
           <div class="corner-bl"></div>

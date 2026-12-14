@@ -4,15 +4,7 @@ import { computed, ref } from 'vue'
 import LineDashboardShell from './LineDashboardShell.vue'
 import type { EChartsOption } from 'echarts'
 
-/** 指标行：6 项指标，grid 六列排成一行（数值为 mock，待业务方确认） */
-const indicators = [
-  { label: '当月计划铁水量', value: '3600', unit: '吨', tone: 'output' },
-  { label: '当月出炉铁水量', value: '3520', unit: '吨', tone: 'inbound' },
-  { label: '当月回火率', value: '1.8', unit: '%', tone: 'output' },
-  { label: '靶心率', value: '94.6', unit: '%', tone: 'inbound' },
-  { label: '光谱检验合格率', value: '98.3', unit: '%', tone: 'output' },
-  { label: '电炉当月耗电量', value: '124.6', unit: '万kWh', tone: 'inbound' }
-]
+/* 熔炼产线：不展示顶部指标栏（Shell 未传 indicators） */
 
 /* =========================
    通用图表样式（与生产运营大屏一致）
@@ -29,71 +21,156 @@ const axisLabel = { color: '#a9c9d4', fontSize: 10 }
 const axisNameStyle = { color: '#a9c9d4', fontSize: 10 }
 
 /* =========================
-   1. 熔炼生产统计：近 12 个月铁水吨位（折线）
+   1. 熔炼生产统计：年份下拉（近 6 年）+ 熔化吨位柱 / 出产吨位折线，点击月下钻日明细
    ========================= */
 const smeltingMonthlyCategories = Array.from({ length: 12 }, (_, index) => `${index + 1}月`)
 
-/** 近 12 个月出炉铁水吨位（吨），mock 数据待业务方确认 */
-const smeltingMonthlyTons = [
-  2960, 2780, 3120, 3240, 3360, 3480, 3310, 3540, 3610, 3520, 3680, 3600
-]
+const smeltingYearLabels = Array.from(
+  { length: 6 },
+  (_, index) => `${new Date().getFullYear() - 5 + index}年`
+)
+const activeSmeltingYear = ref(smeltingYearLabels[smeltingYearLabels.length - 1])
+const smeltingYearTabs = smeltingYearLabels.map((label) => ({ key: label, label }))
 
-const smeltingStatsOption: EChartsOption = {
-  tooltip: {
-    trigger: 'axis',
-    ...tooltipBase,
-    formatter: (params: any) => {
-      const list = Array.isArray(params) ? params : [params]
-      const item = list[0]
-      if (!item) return ''
-      return `${item.name}<br/>${item.marker} 出炉铁水量: ${item.value} 吨`
-    }
-  },
-  grid: { left: '4%', right: '4%', bottom: '3%', top: '14%', containLabel: true },
-  xAxis: {
-    type: 'category',
-    data: smeltingMonthlyCategories,
-    boundaryGap: false,
-    axisLabel: { ...axisLabel, interval: 0 },
-    axisLine,
-    axisTick: { show: false }
-  },
-  yAxis: {
-    type: 'value',
-    name: '吨',
-    nameTextStyle: axisNameStyle,
-    axisLabel,
-    splitLine,
-    axisLine: { show: false },
-    axisTick: { show: false }
-  },
-  series: [
-    {
-      name: '出炉铁水量',
-      type: 'line',
-      data: smeltingMonthlyTons,
-      smooth: true,
-      symbol: 'circle',
-      symbolSize: 7,
-      lineStyle: { color: '#20cfff', width: 3 },
-      itemStyle: { color: '#20cfff', borderColor: '#061821', borderWidth: 2 },
-      areaStyle: {
-        color: {
-          type: 'linear',
-          x: 0,
-          y: 0,
-          x2: 0,
-          y2: 1,
-          colorStops: [
-            { offset: 0, color: 'rgba(32, 207, 255, 0.35)' },
-            { offset: 1, color: 'rgba(32, 207, 255, 0.02)' }
-          ]
-        }
-      },
-      label: { show: true, position: 'top', color: '#dff8ff', fontSize: 9 }
-    }
-  ]
+function daysInMonth(yearLabel: string, monthIndex: number): number {
+  const year = Number(String(yearLabel).replace('年', ''))
+  return new Date(year, monthIndex + 1, 0).getDate()
 }
+
+/** 月度熔化吨位（吨），按年份确定性生成，mock 待业务方确认 */
+function buildSmeltingMonthly(yearLabel: string): { melt: number[]; output: number[] } {
+  const yearSeed = Number(String(yearLabel).replace('年', '')) || 2025
+  const melt: number[] = []
+  const output: number[] = []
+  for (let m = 0; m < 12; m++) {
+    const baseMelt = 3000 + ((yearSeed + m * 37) % 400)
+    const wave = Math.round(Math.sin(yearSeed * 0.12 + m * 0.7) * 160)
+    const meltTons = baseMelt + wave
+    const outRate = 0.94 + (((yearSeed + m * 13) % 5) / 100)
+    melt.push(meltTons)
+    output.push(Math.round(meltTons * outRate * 10) / 10)
+  }
+  return { melt, output }
+}
+
+/** 选定年份 + 月份的日明细：日期 YYYY-MM-DD，熔化吨位 / 出产吨位 */
+function buildSmeltingDailyRows(
+  yearLabel: string,
+  monthLabel: string
+): { key: string; day: string; melt: number; output: number }[] {
+  const monthIndex = Math.max(
+    0,
+    smeltingMonthlyCategories.findIndex((item) => item === monthLabel)
+  )
+  const yearSeed = Number(String(yearLabel).replace('年', '')) || 2025
+  const dayCount = daysInMonth(yearLabel, monthIndex)
+  const { melt, output } = buildSmeltingMonthly(yearLabel)
+  const monthMelt = melt[monthIndex] ?? 0
+  const monthOutput = output[monthIndex] ?? 0
+
+  const rawWeights: number[] = []
+  let weightSum = 0
+  for (let d = 1; d <= dayCount; d++) {
+    const seed = yearSeed * 17 + monthIndex * 31 + d * 7
+    const weight = 0.7 + ((seed * 13) % 60) / 100
+    rawWeights.push(weight)
+    weightSum += weight
+  }
+
+  let meltAcc = 0
+  let outputAcc = 0
+  return rawWeights.map((weight, index) => {
+    const day = index + 1
+    const isLast = day === dayCount
+    const meltTons = isLast
+      ? Math.round((monthMelt - meltAcc) * 10) / 10
+      : Math.round((monthMelt * weight) / weightSum * 10) / 10
+    const outTons = isLast
+      ? Math.round((monthOutput - outputAcc) * 10) / 10
+      : Math.round((monthOutput * weight) / weightSum * 10) / 10
+    meltAcc = Math.round((meltAcc + meltTons) * 10) / 10
+    outputAcc = Math.round((outputAcc + outTons) * 10) / 10
+    const monthStr = String(monthIndex + 1).padStart(2, '0')
+    const dayStr = String(day).padStart(2, '0')
+    return {
+      key: `${yearSeed}-${monthStr}-${dayStr}`,
+      day: `${yearSeed}-${monthStr}-${dayStr}`,
+      melt: meltTons,
+      output: outTons
+    }
+  })
+}
+
+const smeltingStatsOption = computed<EChartsOption>(() => {
+  const { melt, output } = buildSmeltingMonthly(activeSmeltingYear.value)
+  const yearLabel = activeSmeltingYear.value
+
+  return {
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      ...tooltipBase,
+      formatter: (params: any) => {
+        const list = Array.isArray(params) ? params : [params]
+        if (!list.length) return ''
+        const body = list
+          .map((item: any) => `${item.marker} ${item.seriesName}: ${item.value} 吨`)
+          .join('<br/>')
+        return `${yearLabel} · ${list[0]?.name ?? ''}<br/>${body}<br/><span style="color:#9fd9ea">点击查看日明细</span>`
+      }
+    },
+    legend: {
+      data: ['熔化吨位', '出产吨位'],
+      textStyle: { color: '#a9c9d4', fontSize: 11 },
+      top: 4,
+      itemWidth: 14,
+      itemHeight: 8
+    },
+    grid: { left: '4%', right: '4%', bottom: '3%', top: '18%', containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: smeltingMonthlyCategories,
+      axisLabel: { ...axisLabel, interval: 0 },
+      axisLine,
+      axisTick: { show: false }
+    },
+    yAxis: {
+      type: 'value',
+      name: '吨',
+      nameTextStyle: axisNameStyle,
+      axisLabel,
+      splitLine,
+      axisLine: { show: false },
+      axisTick: { show: false }
+    },
+    series: [
+      {
+        name: '熔化吨位',
+        type: 'bar',
+        data: melt,
+        barWidth: '42%',
+        itemStyle: { color: 'rgba(32, 207, 255, 0.72)', borderRadius: [3, 3, 0, 0] },
+        label: { show: true, position: 'top', color: '#a9c9d4', fontSize: 9 }
+      },
+      {
+        name: '出产吨位',
+        type: 'line',
+        data: output,
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 7,
+        lineStyle: { color: '#ffd52a', width: 3 },
+        itemStyle: { color: '#ffd52a', borderColor: '#061821', borderWidth: 2 },
+        label: { show: true, position: 'bottom', color: '#ffd52a', fontSize: 9 }
+      }
+    ]
+  }
+})
+
+/** 点击月份弹框：当月每日熔化 / 出产吨位 */
+const smeltingDailyOpen = ref(false)
+const smeltingDailyTitle = ref('')
+const smeltingDailyRows = ref<{ key: string; day: string; melt: number; output: number }[]>([])
 
 /* =========================
    2. 熔化牌号占比：年度 / 月度 tab + 年份 / 月份下拉，环形图
@@ -422,8 +499,18 @@ function buildQualityTop5(metric: '综合废品率' | '返修率', period: strin
     .slice(0, 5)
 }
 
-/** 面板图表点击：质量分析的两条折线打开前五件号弹框 */
+/** 面板图表点击：质量分析前五件号；熔炼生产统计月下钻日明细 */
 function handleChartClick(payload: { title: string; params: unknown }) {
+  if (payload.title === '熔炼生产统计') {
+    const params = payload.params as { name?: string | number } | null
+    const monthLabel = String(params?.name ?? '')
+    if (!smeltingMonthlyCategories.includes(monthLabel)) return
+    smeltingDailyTitle.value = `${activeSmeltingYear.value} · ${monthLabel}`
+    smeltingDailyRows.value = buildSmeltingDailyRows(activeSmeltingYear.value, monthLabel)
+    smeltingDailyOpen.value = true
+    return
+  }
+
   if (payload.title !== '质量分析') return
   const params = payload.params as {
     seriesName?: string
@@ -440,7 +527,7 @@ function handleChartClick(payload: { title: string; params: unknown }) {
 
 
 /* =========================
-   5. 铁水损耗分析：年度（近 6 年）/ 月度（当年 12 个月）tab，折线图
+   5. 铁水利用率：年度（近 6 年）/ 月度（当年 12 个月）tab，折线图
    ========================= */
 const lossTabs = [
   { key: 'year', label: '年度' },
@@ -448,13 +535,13 @@ const lossTabs = [
 ]
 const activeLossKey = ref<'year' | 'month'>('year')
 
-/** 近 6 年铁水损耗率（%），mock 数据待业务方确认 */
+/** 近 6 年铁水利用率（%），mock 数据待业务方确认 */
 const currentYear = new Date().getFullYear()
 const lossYearLabels = Array.from({ length: 6 }, (_, index) => `${currentYear - 5 + index}年`)
-const lossYearRates = [1.86, 1.78, 1.71, 1.62, 1.54, 1.46]
+const lossYearRates = [89.2, 89.6, 90.1, 90.4, 90.8, 91.2]
 
-/** 当年 12 个月铁水损耗率（%），mock 数据待业务方确认 */
-const lossMonthRates = [1.62, 1.58, 1.55, 1.51, 1.49, 1.46, 1.44, 1.42, 1.39, 1.37, 1.35, 1.32]
+/** 当年 12 个月铁水利用率（%），mock 数据待业务方确认 */
+const lossMonthRates = [89.4, 89.7, 90.0, 90.2, 90.5, 90.6, 90.8, 91.0, 91.1, 91.3, 91.4, 91.6]
 
 function createLossOption(periodKey: 'year' | 'month'): EChartsOption {
   const isYear = periodKey === 'year'
@@ -470,7 +557,7 @@ function createLossOption(periodKey: 'year' | 'month'): EChartsOption {
         const list = Array.isArray(params) ? params : [params]
         const item = list[0]
         if (!item) return ''
-        return `${periodLabel} · ${item.name}<br/>${item.marker} 铁水损耗率: ${item.value}%`
+        return `${periodLabel} · ${item.name}<br/>${item.marker} 铁水利用率: ${item.value}%`
       }
     },
     grid: { left: '4%', right: '4%', bottom: '3%', top: '14%', containLabel: true },
@@ -486,6 +573,8 @@ function createLossOption(periodKey: 'year' | 'month'): EChartsOption {
       type: 'value',
       name: '%',
       nameTextStyle: axisNameStyle,
+      min: 85,
+      max: 95,
       axisLabel: { ...axisLabel, formatter: '{value}%' },
       splitLine,
       axisLine: { show: false },
@@ -493,14 +582,14 @@ function createLossOption(periodKey: 'year' | 'month'): EChartsOption {
     },
     series: [
       {
-        name: '铁水损耗率',
+        name: '铁水利用率',
         type: 'line',
         data,
         smooth: true,
         symbol: 'circle',
         symbolSize: 7,
-        lineStyle: { color: '#ff4f8b', width: 3 },
-        itemStyle: { color: '#ff4f8b', borderColor: '#061821', borderWidth: 2 },
+        lineStyle: { color: '#4ee6a6', width: 3 },
+        itemStyle: { color: '#4ee6a6', borderColor: '#061821', borderWidth: 2 },
         areaStyle: {
           color: {
             type: 'linear',
@@ -509,8 +598,8 @@ function createLossOption(periodKey: 'year' | 'month'): EChartsOption {
             x2: 0,
             y2: 1,
             colorStops: [
-              { offset: 0, color: 'rgba(255, 79, 139, 0.35)' },
-              { offset: 1, color: 'rgba(255, 79, 139, 0.02)' }
+              { offset: 0, color: 'rgba(78, 230, 166, 0.35)' },
+              { offset: 1, color: 'rgba(78, 230, 166, 0.02)' }
             ]
           }
         },
@@ -624,7 +713,13 @@ const costOption = computed(() => createCostOption(activeCostKey.value, activeCo
 
 /** 六宫格：3 列 × 2 行，与生产运营大屏布局一致 */
 const panels = computed(() => [
-  { title: '熔炼生产统计', option: smeltingStatsOption },
+  {
+    title: '熔炼生产统计',
+    option: smeltingStatsOption.value,
+    subTabs: smeltingYearTabs,
+    subActiveKey: activeSmeltingYear.value
+  },
+  { title: '电炉熔化耗电量', option: powerOption.value, tabs: powerTabs, activeKey: activePowerKey.value },
   {
     title: '熔化牌号占比',
     contentKey: 'gradeRings',
@@ -633,10 +728,9 @@ const panels = computed(() => [
     subTabs: gradeSubTabs.value,
     subActiveKey: gradeSubActiveKey.value
   },
-  { title: '电炉熔化耗电量', option: powerOption.value, tabs: powerTabs, activeKey: activePowerKey.value },
   { title: '质量分析', option: qualityOption.value, tabs: qualityTabs, activeKey: activeQualityKey.value },
   {
-    title: '铁水损耗分析',
+    title: '铁水利用率',
     option: lossOption.value,
     tabs: lossTabs,
     activeKey: activeLossKey.value
@@ -651,7 +745,7 @@ const panels = computed(() => [
   }
 ])
 
-/** 面板 tab 切换：熔化牌号占比按周期、电炉熔化耗电量按年份、质量分析按周期、铁水损耗分析按周期、成本分析按周期 */
+/** 面板 tab 切换：熔化牌号占比按周期、电炉熔化耗电量按年份、质量分析按周期、铁水利用率按周期、成本分析按周期 */
 function handleTabChange(payload: { title: string; key: string }) {
   if (payload.title === '熔化牌号占比') {
     activeGradeKey.value = payload.key as 'year' | 'month'
@@ -659,16 +753,18 @@ function handleTabChange(payload: { title: string; key: string }) {
     activePowerKey.value = payload.key as 'thisYear' | 'lastYear'
   } else if (payload.title === '质量分析') {
     activeQualityKey.value = payload.key as 'year' | 'month'
-  } else if (payload.title === '铁水损耗分析') {
+  } else if (payload.title === '铁水利用率') {
     activeLossKey.value = payload.key as 'year' | 'month'
   } else if (payload.title === '成本分析') {
     activeCostKey.value = payload.key as 'year' | 'month'
   }
 }
 
-/** 次级下拉切换：熔化牌号占比的年份 / 月份、成本分析趋势视图下的成本项 */
+/** 次级下拉切换：熔炼生产统计年份、熔化牌号占比的年份 / 月份、成本分析成本项 */
 function handleSubChange(payload: { title: string; key: string }) {
-  if (payload.title === '熔化牌号占比') {
+  if (payload.title === '熔炼生产统计') {
+    activeSmeltingYear.value = payload.key
+  } else if (payload.title === '熔化牌号占比') {
     if (activeGradeKey.value === 'year') {
       activeGradeYear.value = payload.key
     } else {
@@ -683,7 +779,6 @@ function handleSubChange(payload: { title: string; key: string }) {
 <template>
   <LineDashboardShell
     title="熔炼产线可视化"
-    :indicators="indicators"
     :panels="panels"
     @tab-change="handleTabChange"
     @sub-change="handleSubChange"
@@ -710,6 +805,61 @@ function handleSubChange(payload: { title: string; key: string }) {
       </div>
     </template>
   </LineDashboardShell>
+
+  <!-- 熔炼生产统计：当月每日熔化/出产吨位 -->
+  <Teleport to="body">
+    <div
+      v-if="smeltingDailyOpen"
+      class="quality-modal-mask"
+      @click.self="smeltingDailyOpen = false"
+    >
+      <div class="quality-modal" role="dialog" aria-modal="true">
+        <div class="quality-modal-corner tl"></div>
+        <div class="quality-modal-corner tr"></div>
+        <div class="quality-modal-corner bl"></div>
+        <div class="quality-modal-corner br"></div>
+
+        <button
+          type="button"
+          class="quality-modal-close"
+          aria-label="关闭"
+          @click="smeltingDailyOpen = false"
+        >
+          ×
+        </button>
+
+        <div class="quality-modal-header">
+          <h3 class="quality-modal-title">日熔化 / 出产吨位（{{ smeltingDailyTitle }}）</h3>
+        </div>
+
+        <div class="quality-modal-body">
+          <div class="quality-modal-meta">
+            <span>周期：{{ smeltingDailyTitle }}</span>
+            <span>单位：吨 · 按日明细</span>
+          </div>
+
+          <div class="quality-modal-table-wrap">
+            <table class="quality-modal-table">
+              <thead>
+                <tr>
+                  <th>日期</th>
+                  <th>熔化吨位</th>
+                  <th>出产吨位</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in smeltingDailyRows" :key="row.key">
+                  <td>{{ row.day }}</td>
+                  <td class="num">{{ row.melt }}</td>
+                  <td class="num accent">{{ row.output }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 
   <!-- 质量分析：该月/年综合废品率、返修率前五件号（大屏深色弹框风格） -->
   <Teleport to="body">
@@ -786,15 +936,15 @@ function handleSubChange(payload: { title: string; key: string }) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .grade-ring {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 112px;
-  height: 112px;
+  width: 148px;
+  height: 148px;
   border-radius: 50%;
 }
 
@@ -802,8 +952,8 @@ function handleSubChange(payload: { title: string; key: string }) {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 80px;
-  height: 80px;
+  width: 108px;
+  height: 108px;
   border-radius: 50%;
   /* 面板底色，用于在 conic-gradient 中心挖孔 */
   background: #08232f;
@@ -811,13 +961,13 @@ function handleSubChange(payload: { title: string; key: string }) {
 
 .grade-ring-value {
   color: #dff8ff;
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.5px;
 }
 
 .grade-ring-name {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: 1px;
 }
