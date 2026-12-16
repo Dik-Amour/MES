@@ -234,6 +234,16 @@
             <a-menu-item key="/core-production/port-device-mapping">上料口设备映射</a-menu-item>
           </a-sub-menu>
 
+          <a-sub-menu key="blank-scheduling">
+            <template #icon>
+              <CalendarOutlined />
+            </template>
+            <template #title>毛坯排产</template>
+            <a-menu-item key="/blank-scheduling/plan">毛坯排产计划</a-menu-item>
+            <a-menu-item key="/blank-scheduling/rule">排产规则</a-menu-item>
+            <a-menu-item key="/blank-scheduling/area">排产区域管理</a-menu-item>
+          </a-sub-menu>
+
           <a-sub-menu key="site">
             <template #icon>
               <SafetyOutlined />
@@ -419,6 +429,7 @@ const parentKeyMap: Array<[string, string]> = [
   ['/pda', 'pda'],
   ['/core-making', 'core-making'],
   ['/core-production', 'core-production'],
+  ['/blank-scheduling', 'blank-scheduling'],
   ['/site', 'site'],
   ['/craft', 'craft'],
   ['/tooling', 'tooling'],

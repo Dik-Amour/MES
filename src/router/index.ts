@@ -587,6 +587,29 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/core-production/PortDeviceMapping.vue'),
     meta: { requiresAuth: true, title: '上料口设备映射' }
   },
+  // 毛坯排产路由
+  {
+    path: '/blank-scheduling',
+    redirect: '/blank-scheduling/plan'
+  },
+  {
+    path: '/blank-scheduling/plan',
+    name: 'BlankSchedulingPlan',
+    component: () => import('@/views/blank-scheduling/SchedulingPlan.vue'),
+    meta: { requiresAuth: true, title: '毛坯排产计划' }
+  },
+  {
+    path: '/blank-scheduling/rule',
+    name: 'BlankSchedulingRule',
+    component: () => import('@/views/blank-scheduling/SchedulingRule.vue'),
+    meta: { requiresAuth: true, title: '排产规则' }
+  },
+  {
+    path: '/blank-scheduling/area',
+    name: 'BlankSchedulingArea',
+    component: () => import('@/views/blank-scheduling/AreaManagement.vue'),
+    meta: { requiresAuth: true, title: '排产区域管理' }
+  },
   // 现场管理路由
   {
     path: '/site/safety-inspection',
