@@ -141,6 +141,9 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
     '/cost-indicators/subject-cost': { title: '产线成本管理', path: '/cost-indicators/line-cost', icon: InboxOutlined },
     '/cost-indicators/manufacturing-cost': { title: '制造成本管理', path: '/cost-indicators/manufacturing-cost', icon: InboxOutlined },
     '/cost-indicators/scrap-loss': { title: '吨均废品损失', path: '/cost-indicators/scrap-loss', icon: InboxOutlined },
+    // 生产指标路径
+    '/production-indicators': { title: '生产指标', path: '/production-indicators/output-inbound', icon: InboxOutlined },
+    '/production-indicators/output-inbound': { title: '出产入库统计', path: '/production-indicators/output-inbound', icon: InboxOutlined },
     // 质量指标路径
     '/quality-indicators': { title: '质量指标', path: '/quality-indicators/indicator-data', icon: InboxOutlined },
     '/quality-indicators/indicator-data': { title: '年度废品率', path: '/quality-indicators/indicator-data', icon: InboxOutlined },
@@ -224,6 +227,11 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
   // 添加大屏指标数据管理父级菜单
   if (route.path.startsWith('/screen-data')) {
     items.push(pathMap['/screen-data'])
+  }
+
+  // 添加生产指标父级菜单
+  if (route.path.startsWith('/production-indicators')) {
+    items.push(pathMap['/production-indicators'])
   }
 
   // 添加成本指标父级菜单

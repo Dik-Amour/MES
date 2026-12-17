@@ -115,6 +115,14 @@
             <a-menu-item key="/binhai-dashboard/core-team">制芯班组可视化</a-menu-item>
           </a-sub-menu>
 
+          <a-sub-menu key="production-indicators">
+            <template #icon>
+              <DatabaseOutlined />
+            </template>
+            <template #title>生产指标</template>
+            <a-menu-item key="/production-indicators/output-inbound">出产入库统计</a-menu-item>
+          </a-sub-menu>
+
           <a-sub-menu key="cost-indicators">
             <template #icon>
               <DatabaseOutlined />
@@ -419,6 +427,7 @@ const parentKeyMap: Array<[string, string]> = [
   ['/wip', 'wip'],
   ['/dashboard', 'visualization'],
   ['/binhai-dashboard', 'binhai-visualization'],
+  ['/production-indicators', 'production-indicators'],
   ['/cost-indicators', 'cost-indicators'],
   ['/quality-indicators', 'quality-indicators'],
   ['/personnel-indicators', 'personnel-indicators'],

@@ -356,6 +356,17 @@ const routes: RouteRecordRaw[] = [
     path: '/screen-data/scrap-loss',
     redirect: '/cost-indicators/scrap-loss'
   },
+  // 生产指标（滨海生产可视化数据导入）
+  {
+    path: '/production-indicators',
+    redirect: '/production-indicators/output-inbound'
+  },
+  {
+    path: '/production-indicators/output-inbound',
+    name: 'OutputInboundImport',
+    component: () => import('@/views/production-indicators/OutputInboundImport.vue'),
+    meta: { requiresAuth: true, title: '出产入库统计' }
+  },
   // 成本指标（滨海成本可视化数据导入）
   {
     path: '/cost-indicators',
